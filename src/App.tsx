@@ -4,10 +4,13 @@ import ActivityForm from './components/ActivityForm';
 import StatsDisplay from './components/StatsDisplay';
 import RoutinesManager from './components/RoutinesManager';
 import Login from './components/Login';
+import { useFeedback } from './feedback/FeedbackContext';
 import type { ActivityLog } from './types';
 import type { Session } from '@supabase/supabase-js';
 
 function App() {
+  const { toast, confirm } = useFeedback();
+
   const [session, setSession] = useState<Session | null>(null);
   const [view, setView] = useState<'log' | 'routines' | 'stats'>('log');
   const [logs, setLogs] = useState<ActivityLog[]>([]);
@@ -20,28 +23,32 @@ function App() {
       .from('activities')
       .select('*')
       .order('date', { ascending: false });
-  
-    if (error) console.error('Error fetching logs:', error);
-    else setLogs(data as ActivityLog[]);
-  }, []);
-  
+
+    if (error) {
+      console.error('Error fetching logs:', error);
+      toast('Could not load your workouts. Please try again.', 'error');
+    } else {
+      setLogs(data as ActivityLog[]);
+    }
+  }, [toast]);
+
   useEffect(() => {
     // undefined = "no session event received yet" (differs from null = logged out)
     let lastUserId: string | null | undefined = undefined;
-  
+
     const handleSession = async (s: Session | null) => {
       setSession((prev) => (prev?.user.id === s?.user.id ? prev : s));
-  
+
       const userId = s?.user.id ?? null;
       if (userId === lastUserId) return; // token refresh / tab focus: nothing to do
       lastUserId = userId;
-  
+
       if (userId) await fetchLogs();
       else setLogs([]);
-  
+
       setLoading(false); // loading spinner is only for the very first load
     };
-  
+
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, s) => {
@@ -49,7 +56,7 @@ function App() {
       // callback can deadlock the auth client.
       setTimeout(() => handleSession(s), 0);
     });
-  
+
     return () => subscription.unsubscribe();
   }, [fetchLogs]);
 
@@ -59,18 +66,20 @@ function App() {
   };
 
   const handleDelete = async (id: string) => {
-    const confirm = window.confirm(
-      'Are you sure you want to delete this workout?',
-    );
-    if (!confirm) return;
+    const ok = await confirm('Delete this workout? This cannot be undone.', {
+      confirmLabel: 'Delete',
+      destructive: true,
+    });
+    if (!ok) return;
 
     const { error } = await supabase.from('activities').delete().eq('id', id);
 
     if (error) {
-      alert('Error deleting: ' + error.message);
+      toast('Error deleting: ' + error.message, 'error');
     } else {
       // Remove locally to look fast
       setLogs((prev) => prev.filter((log) => log.id !== id));
+      toast('Workout deleted.', 'success');
     }
   };
 
@@ -88,7 +97,11 @@ function App() {
   if (!session) {
     return (
       <div className="min-h-screen bg-gray-100 p-4 flex items-center justify-center">
-        <Login />
+        {loading ? (
+          <div className="text-center text-gray-500">Loading...</div>
+        ) : (
+          <Login />
+        )}
       </div>
     );
   }
@@ -136,6 +149,8 @@ function App() {
             <>
               {view === 'log' && (
                 <ActivityForm
+                  // Remount when switching between "new" and a specific log
+                  key={editingLog?.id ?? 'new'}
                   initialData={editingLog}
                   onSuccess={handleSuccess}
                   onCancel={() => setEditingLog(null)}

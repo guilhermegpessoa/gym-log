@@ -1,6 +1,9 @@
 import { supabase } from '../supabase';
+import { useFeedback } from '../feedback/FeedbackContext';
 
 export default function Login() {
+  const { toast } = useFeedback();
+
   const handleGoogleLogin = async () => {
     try {
       const { error } = await supabase.auth.signInWithOAuth({
@@ -12,7 +15,7 @@ export default function Login() {
       });
       if (error) throw error;
     } catch (error) {
-      alert('Error logging in with Google');
+      toast('Error logging in with Google', 'error');
       console.error(error);
     }
   };
