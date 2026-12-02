@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { supabase } from '../supabase';
+import { useFeedback } from '../feedback/FeedbackContext';
 import type { ActivityLog } from '../types';
 import { ACTIVITY_OPTIONS } from '../constants';
 
@@ -9,45 +10,39 @@ interface ActivityFormProps {
   onCancel?: () => void;
 }
 
+const getLocalDate = () => {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+// The parent remounts this form (via `key`) whenever the log being edited
+// changes, so the initial state can be read straight from `initialData`.
 export default function ActivityForm({
   onSuccess,
   initialData,
   onCancel,
 }: ActivityFormProps) {
-  const getLocalDate = () => {
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const day = String(now.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  };
+  const { toast } = useFeedback();
 
-  const [date, setDate] = useState(getLocalDate());
-  const [selectedActivities, setSelectedActivities] = useState<string[]>([]);
-  const [isCardio, setIsCardio] = useState(false);
-  const [cardioTime, setCardioTime] = useState('');
-  const [cardioDistance, setCardioDistance] = useState('');
+  const [date, setDate] = useState(initialData?.date ?? getLocalDate());
+  const [selectedActivities, setSelectedActivities] = useState<string[]>(
+    initialData?.activity_ids ?? [],
+  );
+  const [isCardio, setIsCardio] = useState(initialData?.is_cardio ?? false);
+  const [cardioTime, setCardioTime] = useState(
+    initialData?.cardio_time?.toString() ?? '',
+  );
+  const [cardioDistance, setCardioDistance] = useState(
+    initialData?.cardio_distance?.toString() ?? '',
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  useEffect(() => {
-    if (initialData) {
-      setDate(initialData.date);
-      setSelectedActivities(initialData.activity_ids);
-      setIsCardio(initialData.is_cardio);
-      setCardioTime(initialData.cardio_time?.toString() || '');
-      setCardioDistance(initialData.cardio_distance?.toString() || '');
-    } else {
-      setDate(getLocalDate());
-      setSelectedActivities([]);
-      setIsCardio(false);
-      setCardioTime('');
-      setCardioDistance('');
-    }
-  }, [initialData?.id]);
 
   const handleActivityToggle = (id: string) => {
     setSelectedActivities((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
     );
   };
 
@@ -61,47 +56,68 @@ export default function ActivityForm({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    const time = parseFloat(cardioTime);
+    const distance = parseFloat(cardioDistance);
+
+    // Validation
+    if (!date) {
+      toast('Pick a date for the workout.', 'error');
+      return;
+    }
+    if (selectedActivities.length === 0 && !isCardio) {
+      toast('Select at least one muscle group or mark cardio.', 'error');
+      return;
+    }
+    if (isCardio && !(time > 0)) {
+      toast('Enter the cardio time in minutes.', 'error');
+      return;
+    }
+    if (isCardio && cardioDistance !== '' && !(distance > 0)) {
+      toast('Distance must be greater than zero (or leave it empty).', 'error');
+      return;
+    }
+
     setIsSubmitting(true);
 
+    // Cardio values are only sent when cardio is checked, so unchecking it
+    // after typing numbers doesn't leave stale data in the database.
     const payload = {
       date,
       activity_ids: selectedActivities,
       is_cardio: isCardio,
-      cardio_time: cardioTime ? parseFloat(cardioTime) : null,
-      cardio_distance: cardioDistance ? parseFloat(cardioDistance) : null,
+      cardio_time: isCardio ? time : null,
+      cardio_distance: isCardio && distance > 0 ? distance : null,
     };
 
-    let error;
-
-    if (initialData) {
-      const result = await supabase
-        .from('activities')
-        .update(payload)
-        .eq('id', initialData.id);
-      error = result.error;
-    } else {
-      const result = await supabase.from('activities').insert([payload]);
-      error = result.error;
-    }
+    const { error } = initialData
+      ? await supabase
+          .from('activities')
+          .update(payload)
+          .eq('id', initialData.id)
+      : await supabase.from('activities').insert([payload]);
 
     setIsSubmitting(false);
 
     if (error) {
-      alert('Error: ' + error.message);
-    } else {
-      if (!initialData) {
-        setSelectedActivities([]);
-        setIsCardio(false);
-        setCardioTime('');
-        setCardioDistance('');
-        alert('Saved successfully! 💪');
-      }
-      if (onSuccess) onSuccess();
+      toast('Error: ' + error.message, 'error');
+      return;
     }
+
+    if (initialData) {
+      toast('Workout updated.', 'success');
+    } else {
+      setSelectedActivities([]);
+      setIsCardio(false);
+      setCardioTime('');
+      setCardioDistance('');
+      toast('Workout saved! 💪', 'success');
+    }
+    if (onSuccess) onSuccess();
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form onSubmit={handleSubmit} className="space-y-6 animate-fade-in">
       {initialData && (
         <div className="bg-yellow-50 text-yellow-800 p-3 rounded-lg text-sm flex justify-between items-center">
           <span>
@@ -119,11 +135,16 @@ export default function ActivityForm({
       )}
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">
+        <label
+          htmlFor="workout-date"
+          className="block text-sm font-medium text-gray-700 mb-1"
+        >
           Date
         </label>
         <input
+          id="workout-date"
           type="date"
+          required
           value={date}
           onChange={(e) => setDate(e.target.value)}
           className="block w-full min-w-0 box-border p-3 text-center border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white appearance-none"
@@ -133,9 +154,9 @@ export default function ActivityForm({
 
       <div>
         <div className="flex justify-between items-center mb-2">
-          <label className="block text-sm font-medium text-gray-700">
+          <span className="block text-sm font-medium text-gray-700">
             Muscles Worked
-          </label>
+          </span>
           <button
             type="button"
             onClick={handleSelectAll}
@@ -179,11 +200,18 @@ export default function ActivityForm({
         {isCardio && (
           <div className="grid grid-cols-2 gap-4 mt-3 animate-fade-in">
             <div>
-              <label className="block text-xs text-blue-600 mb-1">
+              <label
+                htmlFor="cardio-time"
+                className="block text-xs text-blue-600 mb-1"
+              >
                 Time (min)
               </label>
               <input
+                id="cardio-time"
                 type="number"
+                inputMode="decimal"
+                min="0"
+                step="any"
                 value={cardioTime}
                 onChange={(e) => setCardioTime(e.target.value)}
                 placeholder="30"
@@ -191,11 +219,18 @@ export default function ActivityForm({
               />
             </div>
             <div>
-              <label className="block text-xs text-blue-600 mb-1">
+              <label
+                htmlFor="cardio-distance"
+                className="block text-xs text-blue-600 mb-1"
+              >
                 Distance (km)
               </label>
               <input
+                id="cardio-distance"
                 type="number"
+                inputMode="decimal"
+                min="0"
+                step="any"
                 value={cardioDistance}
                 onChange={(e) => setCardioDistance(e.target.value)}
                 placeholder="5"
@@ -218,8 +253,8 @@ export default function ActivityForm({
         {isSubmitting
           ? 'Saving...'
           : initialData
-          ? 'Update Workout'
-          : 'Log Workout'}
+            ? 'Update Workout'
+            : 'Log Workout'}
       </button>
     </form>
   );
