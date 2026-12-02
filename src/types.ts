@@ -22,5 +22,5 @@ export type ActivityLog = {
   is_cardio: boolean;
   cardio_time?: number;
   cardio_distance?: number;
-  exercises_done?: any;
+  exercises_done?: unknown; // not used yet; will be typed when worksheets are linked to workout logs
 };
