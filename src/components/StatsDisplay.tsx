@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import type { ActivityLog } from '../types';
 import { ACTIVITY_OPTIONS } from '../constants';
+import { formatPace } from '../utils/format';
 
 interface StatsDisplayProps {
   logs: ActivityLog[];
@@ -59,10 +60,7 @@ export default function StatsDisplay({
   });
 
   // Calculate Average Pace (Time / Distance)
-  const averagePace =
-    totalCardioDistance > 0
-      ? (totalCardioTime / totalCardioDistance).toFixed(2)
-      : '0.00';
+  const averagePace = formatPace(totalCardioTime, totalCardioDistance);
 
   // Helper to change 2023-12-25 -> 25/12/2023
   const formatDate = (dateStr: string) => {
@@ -211,10 +209,8 @@ export default function StatsDisplay({
             displayedLogs.map((log) => {
               const logPace =
                 log.is_cardio && log.cardio_distance && log.cardio_time
-                  ? (
-                      Number(log.cardio_time) / Number(log.cardio_distance)
-                    ).toFixed(2)
-                  : null;
+                ? formatPace(Number(log.cardio_time), Number(log.cardio_distance))
+                : null;
 
               return (
                 <div
