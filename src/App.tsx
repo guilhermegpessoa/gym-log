@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { supabase } from './supabase';
 import ActivityForm from './components/ActivityForm';
 import StatsDisplay from './components/StatsDisplay';
@@ -15,34 +15,43 @@ function App() {
 
   const [editingLog, setEditingLog] = useState<ActivityLog | null>(null);
 
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      if (session) fetchLogs();
-      else setLoading(false);
-    });
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-      if (session) fetchLogs();
-    });
-
-    return () => subscription.unsubscribe();
-  }, []);
-
-  const fetchLogs = async () => {
-    setLoading(true);
+  const fetchLogs = useCallback(async () => {
     const { data, error } = await supabase
       .from('activities')
       .select('*')
       .order('date', { ascending: false });
-
+  
     if (error) console.error('Error fetching logs:', error);
     else setLogs(data as ActivityLog[]);
-    setLoading(false);
-  };
+  }, []);
+  
+  useEffect(() => {
+    // undefined = "no session event received yet" (differs from null = logged out)
+    let lastUserId: string | null | undefined = undefined;
+  
+    const handleSession = async (s: Session | null) => {
+      setSession((prev) => (prev?.user.id === s?.user.id ? prev : s));
+  
+      const userId = s?.user.id ?? null;
+      if (userId === lastUserId) return; // token refresh / tab focus: nothing to do
+      lastUserId = userId;
+  
+      if (userId) await fetchLogs();
+      else setLogs([]);
+  
+      setLoading(false); // loading spinner is only for the very first load
+    };
+  
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, s) => {
+      // Deferred on purpose: awaiting Supabase calls directly inside this
+      // callback can deadlock the auth client.
+      setTimeout(() => handleSession(s), 0);
+    });
+  
+    return () => subscription.unsubscribe();
+  }, [fetchLogs]);
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -70,10 +79,10 @@ function App() {
     setView('log'); // Switch to form view
   };
 
-  const handleSuccess = () => {
-    setEditingLog(null); // Clear editing mode
-    setView('stats'); // Go to stats to see the result
-    fetchLogs(); // Refresh data
+  const handleSuccess = async () => {
+    await fetchLogs();
+    setEditingLog(null);
+    setView('stats');
   };
 
   if (!session) {
