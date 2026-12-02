@@ -3,6 +3,9 @@ import type { ActivityLog } from '../types';
 import { ACTIVITY_OPTIONS } from '../constants';
 import { formatPace } from '../utils/format';
 
+const labelFor = (id: string) =>
+  ACTIVITY_OPTIONS.find((opt) => opt.id === id)?.label ?? id;
+
 interface StatsDisplayProps {
   logs: ActivityLog[];
   onDelete: (id: string) => void;
@@ -44,8 +47,7 @@ export default function StatsDisplay({
   filteredLogs.forEach((log) => {
     // Muscle Breakdown
     log.activity_ids.forEach((activityId) => {
-      const option = ACTIVITY_OPTIONS.find((opt) => opt.id === activityId);
-      const name = option ? option.label : activityId;
+      const name = labelFor(activityId);
 
       breakdown[name] = (breakdown[name] || 0) + 1;
     });
@@ -209,8 +211,11 @@ export default function StatsDisplay({
             displayedLogs.map((log) => {
               const logPace =
                 log.is_cardio && log.cardio_distance && log.cardio_time
-                ? formatPace(Number(log.cardio_time), Number(log.cardio_distance))
-                : null;
+                  ? formatPace(
+                      Number(log.cardio_time),
+                      Number(log.cardio_distance),
+                    )
+                  : null;
 
               return (
                 <div
@@ -221,12 +226,20 @@ export default function StatsDisplay({
                     <p className="text-sm text-gray-500 font-medium">
                       {formatDate(log.date)}
                     </p>
-                    <p className="font-bold text-gray-800 capitalize">
-                      {log.activity_ids.join(', ') || 'Cardio'}
+                    <p className="font-bold text-gray-800">
+                      {log.activity_ids.map(labelFor).join(', ') || 'Cardio'}
                     </p>
                     {log.is_cardio && (
                       <p className="text-xs text-orange-600 mt-1">
-                        🏃 {log.cardio_time}min / {log.cardio_distance}km
+                        🏃{' '}
+                        {[
+                          log.cardio_time ? `${log.cardio_time} min` : null,
+                          log.cardio_distance
+                            ? `${log.cardio_distance} km`
+                            : null,
+                        ]
+                          .filter(Boolean)
+                          .join(' / ')}
                         {logPace && (
                           <span className="font-bold ml-1">
                             (@ {logPace}/km)
@@ -235,16 +248,20 @@ export default function StatsDisplay({
                       </p>
                     )}
                   </div>
-                  <div className="flex space-x-2">
+                  <div className="flex gap-3">
                     <button
+                      type="button"
                       onClick={() => onEdit(log)}
-                      className="p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                      aria-label={`Edit workout from ${formatDate(log.date)}`}
+                      className="p-3 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
                     >
                       ✎
                     </button>
                     <button
+                      type="button"
                       onClick={() => onDelete(log.id)}
-                      className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                      aria-label={`Delete workout from ${formatDate(log.date)}`}
+                      className="p-3 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
                     >
                       🗑️
                     </button>
