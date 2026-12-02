@@ -96,7 +96,7 @@ export default function RoutinesManager() {
   const handleSaveRoutine = async () => {
     const name = routineName.trim();
     if (!name) {
-      toast("Please name your worksheet (e.g., 'Segunda').", 'error');
+      toast("Please name your worksheet (e.g., 'Monday').", 'error');
       return;
     }
 
@@ -374,7 +374,7 @@ export default function RoutinesManager() {
         <input
           id="worksheet-name"
           type="text"
-          placeholder="e.g., Segunda"
+          placeholder="e.g., Monday"
           value={routineName}
           onChange={(e) => setRoutineName(e.target.value)}
           className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
@@ -407,7 +407,7 @@ export default function RoutinesManager() {
             <input
               type="text"
               aria-label={`Exercise ${index + 1} name`}
-              placeholder="Name (e.g., Banco Extensor)"
+              placeholder="Name (e.g., Leg Extension)"
               value={ex.name}
               onChange={(e) =>
                 handleExerciseChange(ex.id, 'name', e.target.value)
@@ -421,7 +421,7 @@ export default function RoutinesManager() {
                   htmlFor={`sets-${ex.id}`}
                   className="text-[10px] text-gray-500 uppercase font-bold"
                 >
-                  Série
+                  Sets
                 </label>
                 <input
                   id={`sets-${ex.id}`}
@@ -444,7 +444,7 @@ export default function RoutinesManager() {
                   htmlFor={`reps-${ex.id}`}
                   className="text-[10px] text-gray-500 uppercase font-bold"
                 >
-                  Repetição
+                  Reps
                 </label>
                 <input
                   id={`reps-${ex.id}`}
@@ -461,7 +461,7 @@ export default function RoutinesManager() {
                   htmlFor={`weight-${ex.id}`}
                   className="text-[10px] text-gray-500 uppercase font-bold"
                 >
-                  Carga (kg)
+                  Weight (kg)
                 </label>
                 <input
                   id={`weight-${ex.id}`}
