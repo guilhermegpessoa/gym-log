@@ -147,7 +147,7 @@ function App() {
             </div>
           ) : (
             <>
-              {view === 'log' && (
+              <div className={view === 'log' ? '' : 'hidden'}>
                 <ActivityForm
                   // Remount when switching between "new" and a specific log
                   key={editingLog?.id ?? 'new'}
@@ -155,16 +155,18 @@ function App() {
                   onSuccess={handleSuccess}
                   onCancel={() => setEditingLog(null)}
                 />
-              )}
-              {view === 'routines' && <RoutinesManager />}
-              {view === 'stats' && (
+              </div>
+              <div className={view === 'routines' ? '' : 'hidden'}>
+                <RoutinesManager />
+              </div>
+              <div className={view === 'stats' ? '' : 'hidden'}>
                 <StatsDisplay
                   logs={logs}
                   onDelete={handleDelete}
                   onEdit={handleEdit}
                 />
-              )}
-            </>
+              </div>
+          </>
           )}
         </div>
       </div>
