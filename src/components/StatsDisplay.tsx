@@ -1,10 +1,39 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import type { ActivityLog } from '../types';
 import { ACTIVITY_OPTIONS } from '../constants';
 import { formatDuration, formatPace } from '../utils/format';
+import {
+  computeStats,
+  presetRange,
+  toDateString,
+  type PeriodPreset,
+} from '../utils/stats';
+import WeekOverview from './stats/WeekOverview';
+import MuscleBars from './stats/MuscleBars';
 
 const labelFor = (id: string) =>
   ACTIVITY_OPTIONS.find((opt) => opt.id === id)?.label ?? id;
+
+const PRESETS: { id: PeriodPreset; label: string }[] = [
+  { id: 'week', label: 'This week' },
+  { id: 'month', label: 'This month' },
+  { id: '30d', label: 'Last 30 days' },
+  { id: 'year', label: 'This year' },
+];
+
+const PAGE_SIZE = 5;
+
+const sectionTitle =
+  'mb-3 text-xs font-semibold uppercase tracking-wide text-muted';
+
+const dateInputClass =
+  'block w-full max-w-full box-border appearance-none rounded-lg border border-line bg-surface-2 p-2 text-sm focus:border-accent focus:outline-none';
+
+// Helper to change 2023-12-25 -> 25/12/2023
+const formatDate = (dateStr: string) => {
+  const [year, month, day] = dateStr.split('-');
+  return `${day}/${month}/${year}`;
+};
 
 interface StatsDisplayProps {
   logs: ActivityLog[];
@@ -17,193 +46,178 @@ export default function StatsDisplay({
   onDelete,
   onEdit,
 }: StatsDisplayProps) {
-  // 1. Setup Default Dates (Current Year)
-  const currentYear = new Date().getFullYear();
-  const [startDate, setStartDate] = useState(`${currentYear}-01-01`);
-  const [endDate, setEndDate] = useState(`${currentYear}-12-31`);
+  const today = toDateString(new Date());
 
-  // Pagination State
-  const [visibleCount, setVisibleCount] = useState(5);
+  // Period filter (defaults to the current year)
+  const [startDate, setStartDate] = useState(() => presetRange('year', today).start);
+  const [endDate, setEndDate] = useState(() => presetRange('year', today).end);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
-  // 2. Filter Logs based on Date Range
-  const filteredLogs = logs.filter((log) => {
-    return log.date >= startDate && log.date <= endDate;
-  });
-
-  // Reset pagination when dates change
-  useEffect(() => {
-    setVisibleCount(5);
-  }, [startDate, endDate, logs]);
-
-  // STATS CALCULATIONS
-  const uniqueDays = new Set(filteredLogs.map((log) => log.date)).size;
-  const totalActivities = filteredLogs.length;
-
-  const breakdown: Record<string, number> = {};
-  let cardioSessions = 0;
-  let totalCardioTime = 0;
-  let totalCardioDistance = 0;
-
-  filteredLogs.forEach((log) => {
-    // Muscle Breakdown
-    log.activity_ids.forEach((activityId) => {
-      const name = labelFor(activityId);
-
-      breakdown[name] = (breakdown[name] || 0) + 1;
-    });
-
-    // Cardio Stats
-    if (log.is_cardio) {
-      cardioSessions++;
-      if (log.cardio_time) totalCardioTime += Number(log.cardio_time);
-      if (log.cardio_distance)
-        totalCardioDistance += Number(log.cardio_distance);
-    }
-  });
-
-  // Calculate Average Pace (Time / Distance)
-  const averagePace = formatPace(totalCardioTime, totalCardioDistance);
-
-  // Helper to change 2023-12-25 -> 25/12/2023
-  const formatDate = (dateStr: string) => {
-    const [year, month, day] = dateStr.split('-');
-    return `${day}/${month}/${year}`;
+  const changePeriod = (start: string, end: string) => {
+    setStartDate(start);
+    setEndDate(end);
+    setVisibleCount(PAGE_SIZE); // back to the first page
   };
 
-  // Slice the logs for display
+  const activePreset = PRESETS.find((preset) => {
+    const range = presetRange(preset.id, today);
+    return range.start === startDate && range.end === endDate;
+  })?.id;
+
+  const filteredLogs = logs.filter(
+    (log) => log.date >= startDate && log.date <= endDate,
+  );
+  const stats = computeStats(filteredLogs);
+  const { cardio } = stats;
+  const averagePace = formatPace(cardio.totalMinutes, cardio.totalKm);
+
   const displayedLogs = filteredLogs.slice(0, visibleCount);
 
   return (
     <div className="space-y-6 animate-fade-in pb-8">
-      {/* Responsive Date Filter Section */}
-      <div className="bg-surface p-4 rounded-xl border border-line shadow-sm overflow-hidden">
-        <h3 className="text-xs font-bold text-muted uppercase mb-3">
-          Filter Period
+      {/* This week (always the current week, regardless of the period filter) */}
+      <WeekOverview logs={logs} today={today} />
+
+      {/* Period filter */}
+      <section aria-labelledby="period-heading">
+        <h3 id="period-heading" className={sectionTitle}>
+          Period
         </h3>
 
-        <div className="flex flex-col sm:flex-row gap-3 w-full">
+        <div className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1">
+          {PRESETS.map((preset) => (
+            <button
+              key={preset.id}
+              type="button"
+              aria-pressed={activePreset === preset.id}
+              onClick={() => {
+                const range = presetRange(preset.id, today);
+                changePeriod(range.start, range.end);
+              }}
+              className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
+                activePreset === preset.id
+                  ? 'bg-accent text-accent-ink'
+                  : 'bg-surface-2 text-muted hover:text-ink'
+              }`}
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex w-full flex-col gap-3 overflow-hidden rounded-xl border border-line bg-surface p-4 sm:flex-row">
           <div className="w-full">
-            <label className="block text-xs text-faint mb-1">From</label>
+            <label htmlFor="stats-from" className="mb-1 block text-xs text-faint">
+              From
+            </label>
             <input
+              id="stats-from"
               type="date"
               value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              className="block w-full max-w-full p-2 text-sm border border-line rounded-lg focus:outline-none focus:border-accent bg-surface-2 appearance-none box-border"
+              onChange={(e) => changePeriod(e.target.value, endDate)}
+              className={dateInputClass}
               style={{ WebkitAppearance: 'none' }}
             />
           </div>
-
           <div className="w-full">
-            <label className="block text-xs text-faint mb-1">To</label>
+            <label htmlFor="stats-to" className="mb-1 block text-xs text-faint">
+              To
+            </label>
             <input
+              id="stats-to"
               type="date"
               value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
-              className="block w-full max-w-full p-2 text-sm border border-line rounded-lg focus:outline-none focus:border-accent bg-surface-2 appearance-none box-border"
+              onChange={(e) => changePeriod(startDate, e.target.value)}
+              className={dateInputClass}
               style={{ WebkitAppearance: 'none' }}
             />
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Top Cards: General Stats */}
+      {/* Summary */}
       <div className="grid grid-cols-2 gap-4">
-        <div className="bg-accent/10 p-4 rounded-xl border border-accent/20 text-center">
-          <p className="text-muted text-xs font-bold uppercase">
-            Active Days
+        <div className="rounded-xl border border-accent/20 bg-accent/10 p-4 text-center">
+          <p className="text-xs font-bold uppercase text-muted">Active Days</p>
+          <p className="text-3xl font-extrabold tabular-nums text-accent">
+            {stats.activeDays}
           </p>
-          <p className="text-3xl font-extrabold text-accent">{uniqueDays}</p>
         </div>
-        <div className="bg-surface p-4 rounded-xl border border-line text-center">
-          <p className="text-muted text-xs font-bold uppercase">
-            Activities
-          </p>
-          <p className="text-3xl font-extrabold text-ink">
-            {totalActivities}
+        <div className="rounded-xl border border-line bg-surface p-4 text-center">
+          <p className="text-xs font-bold uppercase text-muted">Workouts</p>
+          <p className="text-3xl font-extrabold tabular-nums text-ink">
+            {stats.workouts}
           </p>
         </div>
       </div>
 
-      {/* Muscle Breakdown */}
-      <div>
-        <h3 className="text-lg font-bold text-ink mb-3">
-          Muscle Breakdown
+      {/* Muscle breakdown */}
+      <section aria-labelledby="muscles-heading">
+        <h3 id="muscles-heading" className={sectionTitle}>
+          Muscle breakdown
         </h3>
-        <div className="bg-surface rounded-xl border border-line shadow-sm overflow-hidden">
-          {Object.entries(breakdown).length === 0 ? (
-            <p className="p-4 text-center text-faint text-sm">
-              No data in this period.
-            </p>
-          ) : (
-            Object.entries(breakdown)
-              .sort(([, countA], [, countB]) => countB - countA)
-              .map(([name, count], index) => (
-                <div
-                  key={name}
-                  className={`flex justify-between items-center p-3 ${index !== 0 ? 'border-t border-line' : ''}`}
-                >
-                  <span className="font-medium text-ink">{name}</span>
-                  <span className="bg-surface-2 text-muted py-1 px-3 rounded-full text-xs font-bold">
-                    {count}
-                  </span>
-                </div>
-              ))
-          )}
+        <div className="rounded-xl border border-line bg-surface p-4">
+          <MuscleBars
+            items={stats.breakdown.map(({ id, count }) => ({
+              label: labelFor(id),
+              count,
+            }))}
+          />
         </div>
-      </div>
+      </section>
 
-      {/* Cardio Stats Section */}
-      {cardioSessions > 0 && (
-        <div>
-          <h3 className="text-lg font-bold text-ink mb-3">Cardio Stats</h3>
-          <div className="bg-orange-500/10 rounded-xl border border-orange-500/20 p-4 space-y-4">
-            <div className="flex justify-between items-center border-b border-orange-500/20 pb-3">
-              <span className="text-orange-200 font-medium">Sessions</span>
-              <span className="text-2xl font-bold text-orange-400">
-                {cardioSessions}
-              </span>
+      {/* Cardio */}
+      {cardio.sessions > 0 && (
+        <section aria-labelledby="cardio-heading">
+          <h3 id="cardio-heading" className={sectionTitle}>
+            Cardio
+          </h3>
+          <div className="grid grid-cols-2 gap-x-4 gap-y-5 rounded-xl border border-orange-500/20 bg-orange-500/10 p-4">
+            <div>
+              <p className="text-xs font-bold uppercase text-orange-300/70">
+                Sessions
+              </p>
+              <p className="text-2xl font-bold tabular-nums text-orange-300">
+                {cardio.sessions}
+              </p>
             </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-              <div>
-                <p className="text-xs text-orange-300 uppercase font-bold opacity-70">
-                  Total Time
-                </p>
-                <p className="text-xl font-bold text-orange-300">
-                  {formatDuration(totalCardioTime)}
-                </p>
-              </div>
-              <div>
-                <p className="text-xs text-orange-300 uppercase font-bold opacity-70">
-                  Total Dist
-                </p>
-                <p className="text-xl font-bold text-orange-300">
-                  {parseFloat(totalCardioDistance.toFixed(2))}{' '}
-                  <span className="text-sm font-normal">km</span>
-                </p>
-              </div>
-              {/* Average Pace */}
-              <div className="col-span-2 sm:col-span-1">
-                <p className="text-xs text-orange-300 uppercase font-bold opacity-70">
-                  Avg Pace
-                </p>
-                <p className="text-xl font-bold text-orange-300">
-                  {averagePace} <span className="text-sm font-normal">/km</span>
-                </p>
-              </div>
+            <div>
+              <p className="text-xs font-bold uppercase text-orange-300/70">
+                Total Time
+              </p>
+              <p className="text-2xl font-bold tabular-nums text-orange-300">
+                {formatDuration(cardio.totalMinutes)}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs font-bold uppercase text-orange-300/70">
+                Total Dist
+              </p>
+              <p className="text-2xl font-bold tabular-nums text-orange-300">
+                {parseFloat(cardio.totalKm.toFixed(2))}{' '}
+                <span className="text-sm font-normal">km</span>
+              </p>
+            </div>
+            <div>
+              <p className="text-xs font-bold uppercase text-orange-300/70">
+                Avg Pace
+              </p>
+              <p className="text-2xl font-bold tabular-nums text-orange-300">
+                {averagePace} <span className="text-sm font-normal">/km</span>
+              </p>
             </div>
           </div>
-        </div>
+        </section>
       )}
 
-      {/* Recent History List */}
-      <div>
-        <h3 className="text-lg font-bold text-ink mb-3">
+      {/* History */}
+      <section aria-labelledby="history-heading">
+        <h3 id="history-heading" className={sectionTitle}>
           History ({filteredLogs.length})
         </h3>
         <div className="space-y-3">
           {displayedLogs.length === 0 ? (
-            <p className="text-faint text-sm italic">
+            <p className="text-sm italic text-faint">
               No logs found for this period.
             </p>
           ) : (
@@ -219,17 +233,17 @@ export default function StatsDisplay({
               return (
                 <div
                   key={log.id}
-                  className="bg-surface p-4 rounded-xl border border-line shadow-sm flex justify-between items-center"
+                  className="flex items-center justify-between rounded-xl border border-line bg-surface p-4"
                 >
                   <div>
-                    <p className="text-sm text-muted font-medium">
+                    <p className="text-sm font-medium text-muted">
                       {formatDate(log.date)}
                     </p>
                     <p className="font-bold text-ink">
                       {log.activity_ids.map(labelFor).join(', ') || 'Cardio'}
                     </p>
                     {log.is_cardio && (
-                      <p className="text-xs text-orange-400 mt-1">
+                      <p className="mt-1 text-xs text-orange-400">
                         🏃{' '}
                         {[
                           log.cardio_time
@@ -242,7 +256,7 @@ export default function StatsDisplay({
                           .filter(Boolean)
                           .join(' / ')}
                         {logPace && (
-                          <span className="font-bold ml-1">
+                          <span className="ml-1 font-bold">
                             (@ {logPace}/km)
                           </span>
                         )}
@@ -254,7 +268,7 @@ export default function StatsDisplay({
                       type="button"
                       onClick={() => onEdit(log)}
                       aria-label={`Edit workout from ${formatDate(log.date)}`}
-                      className="p-3 text-muted hover:text-accent hover:bg-accent/10 rounded-lg transition-colors"
+                      className="rounded-lg p-3 text-muted transition-colors hover:bg-accent/10 hover:text-accent"
                     >
                       ✎
                     </button>
@@ -262,7 +276,7 @@ export default function StatsDisplay({
                       type="button"
                       onClick={() => onDelete(log.id)}
                       aria-label={`Delete workout from ${formatDate(log.date)}`}
-                      className="p-3 text-muted hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
+                      className="rounded-lg p-3 text-muted transition-colors hover:bg-red-500/10 hover:text-red-400"
                     >
                       🗑️
                     </button>
@@ -274,14 +288,15 @@ export default function StatsDisplay({
 
           {visibleCount < filteredLogs.length && (
             <button
-              onClick={() => setVisibleCount((prev) => prev + 5)}
-              className="w-full py-3 text-sm font-bold text-accent bg-accent/10 rounded-xl hover:bg-accent/20 transition-colors"
+              type="button"
+              onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
+              className="w-full rounded-xl bg-accent/10 py-3 text-sm font-bold text-accent transition-colors hover:bg-accent/20"
             >
               Show More ({filteredLogs.length - visibleCount} remaining)
             </button>
           )}
         </div>
-      </div>
+      </section>
     </div>
   );
 }
