@@ -10,8 +10,8 @@ Items we decided to postpone on purpose. Revisit after the design work.
 | --- | --- | --- | --- |
 | TD-1 | Link worksheets to workout logs | todo | High |
 | TD-2 | Store exercise weight as a number | todo | High |
-| TD-3 | Extract stats calculations into pure, tested functions | done | Medium |
-| TD-4 | Optional database hardening | todo | Low |
+| TD-3 | Extract stats calculations into pure, tested functions | todo | Medium |
+| TD-4 | Database hardening | in progress | Low |
 
 ### TD-1 · Link worksheets to workout logs
 Today a worksheet (`routines`) and a workout log (`activities`) are unrelated. The goal is to start a workout from a worksheet, record what was actually done (sets, reps, weight) and save it.
@@ -28,14 +28,11 @@ Today a worksheet (`routines`) and a workout log (`activities`) are unrelated. T
 - Best done together with TD-1.
 
 ### TD-3 · Extract stats calculations into pure, tested functions
-Done in the Stats redesign: totals, muscle breakdown, cardio sums, week overview and period presets now live in `src/utils/stats.ts`, covered by `src/utils/stats.test.ts`.
+The totals, breakdown and pace logic live inside `StatsDisplay`. Moving them to `src/utils/` allows unit tests with Vitest (the setup already exists, see `src/utils/format.test.ts`).
 
-### TD-4 · Optional database hardening
-All commented out at the end of `supabase/schema.sql`:
-
-- Index on `activities (user_id, date desc)` for when the history grows.
-- Check constraints for cardio values (non-negative, only set when `is_cardio`). They fail if existing rows violate them.
-- Minor RLS tidy-ups: the `routines` policy targets `public` instead of `authenticated`, and policies call `auth.uid()` directly instead of `(select auth.uid())`. Neither is a security problem today.
+### TD-4 · Database hardening
+- **Done:** index on `activities (user_id, date desc)` and two check constraints (cardio values non-negative; time/distance only when `is_cardio`). One legacy row had to be cleaned first. See `supabase/schema.sql`.
+- **Remaining (optional):** minor RLS tidy-ups. The `routines` policy targets `public` instead of `authenticated`, and policies call `auth.uid()` directly instead of `(select auth.uid())`. Neither is a security problem today.
 
 ## Feature backlog
 

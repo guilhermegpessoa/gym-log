@@ -56,15 +56,19 @@ create policy "Users can manage their own routines" on routines
   for all using (auth.uid() = user_id);
 
 -- ─────────────────────────────────────────────────────────────
--- OPTIONAL additions (not applied yet; safe to skip)
+-- Indexes and data-integrity rules
+-- (applied to the production database after cleaning the one row that
+-- violated them)
 -- ─────────────────────────────────────────────────────────────
 
--- Speeds up the history query once there are many workouts:
--- create index if not exists activities_user_date_idx
---   on activities (user_id, date desc);
+-- Speeds up the history query once there are many workouts
+create index if not exists activities_user_date_idx
+  on activities (user_id, date desc);
 
--- Data-integrity rules; they fail if existing rows violate them:
--- alter table activities add constraint activities_cardio_non_negative
---   check (coalesce(cardio_time, 0) >= 0 and coalesce(cardio_distance, 0) >= 0);
--- alter table activities add constraint activities_cardio_only_when_flagged
---   check (is_cardio or (cardio_time is null and cardio_distance is null));
+-- Cardio values are never negative
+alter table activities add constraint activities_cardio_non_negative
+  check (coalesce(cardio_time, 0) >= 0 and coalesce(cardio_distance, 0) >= 0);
+
+-- Time and distance only exist when the workout is flagged as cardio
+alter table activities add constraint activities_cardio_only_when_flagged
+  check (coalesce(is_cardio, false) or (cardio_time is null and cardio_distance is null));
