@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ActivityLog } from '../types';
 import {
   addDays,
+  adjustRange,
   computeStats,
   presetRange,
   startOfWeek,
@@ -52,6 +53,44 @@ describe('presetRange', () => {
     expect(presetRange('year', '2026-12-03')).toEqual({
       start: '2026-01-01',
       end: '2026-12-31',
+    });
+  });
+});
+
+describe('adjustRange', () => {
+  it('leaves a valid range untouched', () => {
+    expect(adjustRange('2026-12-01', '2026-12-31', 'start')).toEqual({
+      start: '2026-12-01',
+      end: '2026-12-31',
+    });
+    expect(adjustRange('2026-12-05', '2026-12-05', 'end')).toEqual({
+      start: '2026-12-05',
+      end: '2026-12-05',
+    });
+  });
+
+  it('moves the end when the start goes past it', () => {
+    expect(adjustRange('2026-12-20', '2026-12-10', 'start')).toEqual({
+      start: '2026-12-20',
+      end: '2026-12-20',
+    });
+  });
+
+  it('moves the start when the end goes before it', () => {
+    expect(adjustRange('2026-12-20', '2026-12-10', 'end')).toEqual({
+      start: '2026-12-10',
+      end: '2026-12-10',
+    });
+  });
+
+  it('ignores cleared fields', () => {
+    expect(adjustRange('', '2026-12-10', 'start')).toEqual({
+      start: '',
+      end: '2026-12-10',
+    });
+    expect(adjustRange('2026-12-20', '', 'end')).toEqual({
+      start: '2026-12-20',
+      end: '',
     });
   });
 });

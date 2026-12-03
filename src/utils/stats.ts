@@ -67,6 +67,21 @@ export function presetRange(
   }
 }
 
+/**
+ * Keeps a date range valid (start <= end). When the date the user just
+ * changed ends up past the other one, the other date follows it, so the
+ * range collapses to a single day instead of becoming empty.
+ * Empty values (a cleared field) are left alone.
+ */
+export function adjustRange(
+  start: string,
+  end: string,
+  changed: 'start' | 'end',
+): { start: string; end: string } {
+  if (!start || !end || start <= end) return { start, end };
+  return changed === 'start' ? { start, end: start } : { start: end, end };
+}
+
 // ─── Week overview ───────────────────────────────────────────
 
 export interface WeekDay {

@@ -3,6 +3,7 @@ import type { ActivityLog } from '../types';
 import { ACTIVITY_OPTIONS } from '../constants';
 import { formatDuration, formatPace } from '../utils/format';
 import {
+  adjustRange,
   computeStats,
   presetRange,
   toDateString,
@@ -114,7 +115,10 @@ export default function StatsDisplay({
               id="stats-from"
               type="date"
               value={startDate}
-              onChange={(e) => changePeriod(e.target.value, endDate)}
+              onChange={(e) => {
+                const range = adjustRange(e.target.value, endDate, 'start');
+                changePeriod(range.start, range.end);
+              }}
               className={dateInputClass}
               style={{ WebkitAppearance: 'none' }}
             />
@@ -127,7 +131,10 @@ export default function StatsDisplay({
               id="stats-to"
               type="date"
               value={endDate}
-              onChange={(e) => changePeriod(startDate, e.target.value)}
+              onChange={(e) => {
+                const range = adjustRange(startDate, e.target.value, 'end');
+                changePeriod(range.start, range.end);
+              }}
               className={dateInputClass}
               style={{ WebkitAppearance: 'none' }}
             />
