@@ -113,8 +113,8 @@ export default function ActivityForm({
       toast('Enter the cardio time.', 'error');
       return;
     }
-    if (isCardio && cardioDistance.trim() !== '' && !(distance > 0)) {
-      toast('Distance must be greater than zero (or leave it empty).', 'error');
+    if (isCardio && !(distance > 0)) {
+      toast('Enter the cardio distance in km (greater than zero).', 'error');
       return;
     }
 
@@ -187,7 +187,7 @@ export default function ActivityForm({
           required
           value={date}
           onChange={(e) => setDate(e.target.value)}
-          className="flex h-12 w-full min-w-0 box-border appearance-none items-center justify-center rounded-xl border border-line bg-surface-2 px-3 text-center text-ink focus:border-accent focus:outline-none"
+          className="block h-12 w-full min-w-0 box-border appearance-none rounded-xl border border-line bg-surface-2 px-3 text-center text-ink focus:border-accent focus:outline-none"
           style={{ WebkitAppearance: 'none' }}
         />
       </div>
