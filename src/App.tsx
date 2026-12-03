@@ -4,6 +4,7 @@ import ActivityForm from './components/ActivityForm';
 import StatsDisplay from './components/StatsDisplay';
 import RoutinesManager from './components/RoutinesManager';
 import Login from './components/Login';
+import BottomNav, { type View } from './components/BottomNav';
 import { useFeedback } from './feedback/FeedbackContext';
 import type { ActivityLog } from './types';
 import type { Session } from '@supabase/supabase-js';
@@ -12,7 +13,7 @@ function App() {
   const { toast, confirm } = useFeedback();
 
   const [session, setSession] = useState<Session | null>(null);
-  const [view, setView] = useState<'log' | 'routines' | 'stats'>('log');
+  const [view, setView] = useState<View>('log');
   const [logs, setLogs] = useState<ActivityLog[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -60,6 +61,12 @@ function App() {
     return () => subscription.unsubscribe();
   }, [fetchLogs]);
 
+  // Change screen and start at the top of it
+  const goTo = (next: View) => {
+    setView(next);
+    window.scrollTo({ top: 0 });
+  };
+
   const handleLogout = async () => {
     await supabase.auth.signOut();
     setLogs([]);
@@ -85,18 +92,18 @@ function App() {
 
   const handleEdit = (log: ActivityLog) => {
     setEditingLog(log); // Save the log to state
-    setView('log'); // Switch to form view
+    goTo('log'); // Switch to form view
   };
 
   const handleSuccess = async () => {
     await fetchLogs();
     setEditingLog(null);
-    setView('stats');
+    goTo('stats');
   };
 
   if (!session) {
     return (
-      <div className="min-h-screen bg-app p-4 flex items-center justify-center">
+      <div className="min-h-dvh bg-app p-4 flex items-center justify-center">
         {loading ? (
           <div className="text-center text-muted">Loading...</div>
         ) : (
@@ -107,69 +114,55 @@ function App() {
   }
 
   return (
-    <div className="min-h-screen bg-app p-4 md:p-8">
-      <div className="max-w-md mx-auto bg-surface border border-line rounded-xl overflow-hidden flex flex-col min-h-[600px]">
-        <div className="p-6 pb-2 flex justify-between items-center">
-          <h1 className="text-2xl font-bold text-ink">Gym Log 💪</h1>
+    <div className="min-h-dvh bg-app text-ink">
+      <header
+        className="sticky top-0 z-30 border-b border-line bg-app/90 backdrop-blur"
+        style={{ paddingTop: 'env(safe-area-inset-top)' }}
+      >
+        <div className="mx-auto flex max-w-md items-center justify-between px-4 py-3">
+          <h1 className="text-xl font-bold text-ink">
+            Gym Log <span aria-hidden="true">💪</span>
+          </h1>
           <button
             onClick={handleLogout}
-            className="text-xs text-muted hover:text-red-400 underline"
+            className="-mr-2 rounded-lg px-2 py-2 text-xs text-muted underline hover:text-red-400"
           >
             Sign Out
           </button>
         </div>
+      </header>
 
-        <div className="flex border-b border-line mb-6">
-          <button
-            className={`flex-1 py-3 text-sm font-semibold transition-colors ${view === 'log' ? 'text-accent border-b-2 border-accent' : 'text-muted hover:text-ink'}`}
-            onClick={() => setView('log')}
-          >
-            Log Workout
-          </button>
-          <button
-            className={`flex-1 py-3 text-sm font-semibold transition-colors ${view === 'routines' ? 'text-accent border-b-2 border-accent' : 'text-muted hover:text-ink'}`}
-            onClick={() => setView('routines')}
-          >
-            Worksheets
-          </button>
-          <button
-            className={`flex-1 py-3 text-sm font-semibold transition-colors ${view === 'stats' ? 'text-accent border-b-2 border-accent' : 'text-muted hover:text-ink'}`}
-            onClick={() => setView('stats')}
-          >
-            My Stats
-          </button>
-        </div>
-
-        <div className="p-6 flex-1">
-          {loading ? (
-            <div className="text-center py-10 text-muted">
-              Loading your history...
+      <main className="mx-auto max-w-md px-4 pt-5 pb-[calc(6rem+env(safe-area-inset-bottom))]">
+        {loading ? (
+          <div className="py-10 text-center text-muted">
+            Loading your history...
+          </div>
+        ) : (
+          <>
+            <div className={view === 'log' ? '' : 'hidden'}>
+              <ActivityForm
+                // Remount when switching between "new" and a specific log
+                key={editingLog?.id ?? 'new'}
+                initialData={editingLog}
+                onSuccess={handleSuccess}
+                onCancel={() => setEditingLog(null)}
+              />
             </div>
-          ) : (
-            <>
-              <div className={view === 'log' ? '' : 'hidden'}>
-                <ActivityForm
-                  // Remount when switching between "new" and a specific log
-                  key={editingLog?.id ?? 'new'}
-                  initialData={editingLog}
-                  onSuccess={handleSuccess}
-                  onCancel={() => setEditingLog(null)}
-                />
-              </div>
-              <div className={view === 'routines' ? '' : 'hidden'}>
-                <RoutinesManager />
-              </div>
-              <div className={view === 'stats' ? '' : 'hidden'}>
-                <StatsDisplay
-                  logs={logs}
-                  onDelete={handleDelete}
-                  onEdit={handleEdit}
-                />
-              </div>
-            </>
-          )}
-        </div>
-      </div>
+            <div className={view === 'routines' ? '' : 'hidden'}>
+              <RoutinesManager />
+            </div>
+            <div className={view === 'stats' ? '' : 'hidden'}>
+              <StatsDisplay
+                logs={logs}
+                onDelete={handleDelete}
+                onEdit={handleEdit}
+              />
+            </div>
+          </>
+        )}
+      </main>
+
+      <BottomNav view={view} onChange={goTo} />
     </div>
   );
 }
