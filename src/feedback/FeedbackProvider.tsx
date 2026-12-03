@@ -26,9 +26,9 @@ interface DialogState {
 }
 
 const TOAST_STYLES: Record<ToastKind, string> = {
-  success: 'bg-green-600 text-white',
-  error: 'bg-red-600 text-white',
-  info: 'bg-gray-800 text-white',
+  success: 'bg-accent text-accent-ink',
+  error: 'bg-red-500 text-white',
+  info: 'bg-surface-2 border border-line text-ink',
 };
 
 export function FeedbackProvider({ children }: { children: ReactNode }) {
@@ -114,17 +114,17 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
 
       {dialog && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
           onClick={() => closeDialog(false)}
         >
           <div
             role="alertdialog"
             aria-modal="true"
             aria-describedby="feedback-confirm-message"
-            className="w-full max-w-sm animate-fade-in rounded-xl bg-white p-5 shadow-xl"
+            className="w-full max-w-sm animate-fade-in rounded-xl border border-line bg-surface p-5 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <p id="feedback-confirm-message" className="text-gray-800">
+            <p id="feedback-confirm-message" className="text-ink">
               {dialog.message}
             </p>
             <div className="mt-5 flex justify-end gap-2">
@@ -132,17 +132,17 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
                 type="button"
                 autoFocus
                 onClick={() => closeDialog(false)}
-                className="rounded-lg bg-gray-100 px-4 py-2 font-medium text-gray-700 hover:bg-gray-200"
+                className="rounded-lg bg-surface-2 px-4 py-2 font-medium text-ink hover:bg-line"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={() => closeDialog(true)}
-                className={`rounded-lg px-4 py-2 font-medium text-white ${
+                className={`rounded-lg px-4 py-2 font-medium ${
                   dialog.destructive
-                    ? 'bg-red-600 hover:bg-red-700'
-                    : 'bg-blue-600 hover:bg-blue-700'
+                    ? 'bg-red-500 text-white hover:bg-red-600'
+                    : 'bg-accent text-accent-ink hover:bg-accent-hover'
                 }`}
               >
                 {dialog.confirmLabel}

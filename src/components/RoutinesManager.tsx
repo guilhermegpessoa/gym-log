@@ -216,7 +216,7 @@ export default function RoutinesManager() {
 
   if (isLoading)
     return (
-      <div className="text-center p-4 text-gray-500">Loading Worksheets...</div>
+      <div className="text-center p-4 text-muted">Loading Worksheets...</div>
     );
 
   // Filter routines based on the view state
@@ -231,7 +231,7 @@ export default function RoutinesManager() {
         {loadError && (
           <div
             role="alert"
-            className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-xl p-3 flex items-center justify-between gap-3"
+            className="bg-red-500/10 border border-red-500/30 text-red-300 text-sm rounded-xl p-3 flex items-center justify-between gap-3"
           >
             <span>Could not load worksheets: {loadError}</span>
             <button
@@ -244,18 +244,18 @@ export default function RoutinesManager() {
           </div>
         )}
 
-        <div className="flex bg-gray-100 p-1 rounded-xl">
+        <div className="flex bg-surface-2 p-1 rounded-xl">
           <button
             type="button"
             onClick={() => setViewArchived(false)}
-            className={`flex-1 py-2 text-sm font-bold rounded-lg transition-colors ${!viewArchived ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
+            className={`flex-1 py-2 text-sm font-bold rounded-lg transition-colors ${!viewArchived ? 'bg-surface text-accent shadow-sm' : 'text-muted hover:text-ink'}`}
           >
             Active
           </button>
           <button
             type="button"
             onClick={() => setViewArchived(true)}
-            className={`flex-1 py-2 text-sm font-bold rounded-lg transition-colors ${viewArchived ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
+            className={`flex-1 py-2 text-sm font-bold rounded-lg transition-colors ${viewArchived ? 'bg-surface text-accent shadow-sm' : 'text-muted hover:text-ink'}`}
           >
             Archived
           </button>
@@ -265,7 +265,7 @@ export default function RoutinesManager() {
           <button
             type="button"
             onClick={() => setIsEditing(true)}
-            className="w-full py-3 bg-blue-600 text-white font-bold rounded-xl shadow-md hover:bg-blue-700"
+            className="w-full py-3 bg-accent text-accent-ink font-bold rounded-xl hover:bg-accent-hover"
           >
             + Create New Worksheet
           </button>
@@ -275,12 +275,12 @@ export default function RoutinesManager() {
           {displayedRoutines.map((routine) => (
             <div
               key={routine.id}
-              className={`bg-white p-4 rounded-xl border shadow-sm ${routine.is_archived ? 'border-gray-300 opacity-80' : 'border-gray-200'}`}
+              className={`bg-surface p-4 rounded-xl border shadow-sm ${routine.is_archived ? 'border-line opacity-80' : 'border-line'}`}
             >
-              <h3 className="font-bold text-lg text-gray-800 flex items-center flex-wrap gap-2 mb-3">
+              <h3 className="font-bold text-lg text-ink flex items-center flex-wrap gap-2 mb-3">
                 {routine.name}
                 {routine.is_archived && (
-                  <span className="text-[10px] bg-gray-200 text-gray-600 px-2 py-1 rounded-full uppercase tracking-wider">
+                  <span className="text-[10px] bg-surface-2 text-muted px-2 py-1 rounded-full uppercase tracking-wider">
                     Archived
                     {routine.archived_at
                       ? ` on ${new Date(routine.archived_at).toLocaleDateString()}`
@@ -289,14 +289,14 @@ export default function RoutinesManager() {
                 )}
               </h3>
 
-              <div className="text-sm text-gray-600 space-y-1">
+              <div className="text-sm text-muted space-y-1">
                 {routine.exercises?.map((ex) => (
                   <div
                     key={ex.id}
-                    className="flex justify-between gap-3 border-b border-gray-50 py-1"
+                    className="flex justify-between gap-3 border-b border-line/50 py-1"
                   >
                     <span>{ex.name}</span>
-                    <span className="font-mono text-xs text-gray-400 shrink-0">
+                    <span className="font-mono text-xs text-faint shrink-0">
                       {ex.sets}x{ex.reps}
                       {ex.weight ? ` | ${ex.weight}kg` : ''}
                     </span>
@@ -305,13 +305,13 @@ export default function RoutinesManager() {
               </div>
 
               {/* Delete is kept apart from the other actions to avoid mis-taps */}
-              <div className="flex items-center justify-between mt-4 pt-3 border-t border-gray-100">
+              <div className="flex items-center justify-between mt-4 pt-3 border-t border-line">
                 <div className="flex gap-1">
                   {!routine.is_archived && (
                     <button
                       type="button"
                       onClick={() => editRoutine(routine)}
-                      className="px-3 py-2 text-blue-600 font-medium text-sm rounded-lg hover:bg-blue-50"
+                      className="px-3 py-2 text-accent font-medium text-sm rounded-lg hover:bg-accent/10"
                     >
                       Edit
                     </button>
@@ -319,7 +319,7 @@ export default function RoutinesManager() {
                   <button
                     type="button"
                     onClick={() => toggleArchiveRoutine(routine)}
-                    className="px-3 py-2 text-orange-600 font-medium text-sm rounded-lg hover:bg-orange-50"
+                    className="px-3 py-2 text-orange-400 font-medium text-sm rounded-lg hover:bg-orange-500/10"
                   >
                     {routine.is_archived ? 'Unarchive' : 'Archive'}
                   </button>
@@ -327,7 +327,7 @@ export default function RoutinesManager() {
                 <button
                   type="button"
                   onClick={() => deleteRoutine(routine)}
-                  className="px-3 py-2 text-red-600 font-medium text-sm rounded-lg hover:bg-red-50"
+                  className="px-3 py-2 text-red-400 font-medium text-sm rounded-lg hover:bg-red-500/10"
                 >
                   Delete
                 </button>
@@ -336,7 +336,7 @@ export default function RoutinesManager() {
           ))}
 
           {displayedRoutines.length === 0 && (
-            <p className="text-center text-gray-400 py-8">
+            <p className="text-center text-faint py-8">
               {viewArchived
                 ? 'No archived worksheets.'
                 : 'No active worksheets created yet.'}
@@ -358,7 +358,7 @@ export default function RoutinesManager() {
           type="button"
           onClick={resetForm}
           disabled={isSaving}
-          className="text-gray-500 font-bold hover:text-gray-800 disabled:opacity-50"
+          className="text-muted font-bold hover:text-ink disabled:opacity-50"
         >
           Cancel
         </button>
@@ -367,7 +367,7 @@ export default function RoutinesManager() {
       <div>
         <label
           htmlFor="worksheet-name"
-          className="block text-sm font-medium text-gray-700 mb-1"
+          className="block text-sm font-medium text-ink mb-1"
         >
           Worksheet Name
         </label>
@@ -377,28 +377,28 @@ export default function RoutinesManager() {
           placeholder="e.g., Monday"
           value={routineName}
           onChange={(e) => setRoutineName(e.target.value)}
-          className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+          className="w-full p-3 border border-line rounded-lg focus:ring-2 focus:ring-accent outline-none"
         />
       </div>
 
       <div className="space-y-3">
-        <span className="block text-sm font-medium text-gray-700">
+        <span className="block text-sm font-medium text-ink">
           Exercises
         </span>
 
         {exercises.map((ex, index) => (
           <div
             key={ex.id}
-            className="bg-gray-50 p-3 rounded-lg border border-gray-200"
+            className="bg-surface-2 p-3 rounded-lg border border-line"
           >
             <div className="flex justify-between items-center mb-2">
-              <span className="text-xs font-bold text-gray-400">
+              <span className="text-xs font-bold text-faint">
                 EXERCISE {index + 1}
               </span>
               <button
                 type="button"
                 onClick={() => handleRemoveExercise(ex.id)}
-                className="px-2 py-1 text-red-500 text-xs font-bold rounded hover:bg-red-50"
+                className="px-2 py-1 text-red-400 text-xs font-bold rounded hover:bg-red-500/10"
               >
                 Remove
               </button>
@@ -412,14 +412,14 @@ export default function RoutinesManager() {
               onChange={(e) =>
                 handleExerciseChange(ex.id, 'name', e.target.value)
               }
-              className="w-full p-2 text-sm border border-gray-300 rounded focus:outline-none focus:border-blue-500 mb-2"
+              className="w-full p-2 text-sm border border-line rounded focus:outline-none focus:border-accent mb-2"
             />
 
             <div className="grid grid-cols-3 gap-2">
               <div>
                 <label
                   htmlFor={`sets-${ex.id}`}
-                  className="text-[10px] text-gray-500 uppercase font-bold"
+                  className="text-[10px] text-muted uppercase font-bold"
                 >
                   Sets
                 </label>
@@ -436,13 +436,13 @@ export default function RoutinesManager() {
                       parseInt(e.target.value) || 0,
                     )
                   }
-                  className="w-full p-2 text-sm border border-gray-300 rounded focus:outline-none"
+                  className="w-full p-2 text-sm border border-line rounded focus:outline-none"
                 />
               </div>
               <div>
                 <label
                   htmlFor={`reps-${ex.id}`}
-                  className="text-[10px] text-gray-500 uppercase font-bold"
+                  className="text-[10px] text-muted uppercase font-bold"
                 >
                   Reps
                 </label>
@@ -453,13 +453,13 @@ export default function RoutinesManager() {
                   onChange={(e) =>
                     handleExerciseChange(ex.id, 'reps', e.target.value)
                   }
-                  className="w-full p-2 text-sm border border-gray-300 rounded focus:outline-none"
+                  className="w-full p-2 text-sm border border-line rounded focus:outline-none"
                 />
               </div>
               <div>
                 <label
                   htmlFor={`weight-${ex.id}`}
-                  className="text-[10px] text-gray-500 uppercase font-bold"
+                  className="text-[10px] text-muted uppercase font-bold"
                 >
                   Weight (kg)
                 </label>
@@ -471,7 +471,7 @@ export default function RoutinesManager() {
                   onChange={(e) =>
                     handleExerciseChange(ex.id, 'weight', e.target.value)
                   }
-                  className="w-full p-2 text-sm border border-gray-300 rounded focus:outline-none"
+                  className="w-full p-2 text-sm border border-line rounded focus:outline-none"
                 />
               </div>
             </div>
@@ -481,7 +481,7 @@ export default function RoutinesManager() {
         <button
           type="button"
           onClick={handleAddExercise}
-          className="w-full py-2 mt-2 bg-blue-50 text-blue-600 font-bold rounded-lg border border-blue-100 hover:bg-blue-100 transition-colors"
+          className="w-full py-2 mt-2 bg-accent/10 text-accent font-bold rounded-lg border border-accent/20 hover:bg-accent/20 transition-colors"
         >
           + Add Exercise
         </button>
@@ -491,10 +491,10 @@ export default function RoutinesManager() {
         type="button"
         onClick={handleSaveRoutine}
         disabled={isSaving}
-        className={`w-full py-3 text-white font-bold rounded-xl shadow-md transition-colors ${
+        className={`w-full py-3 font-bold rounded-xl transition-colors ${
           isSaving
-            ? 'bg-gray-400 cursor-not-allowed'
-            : 'bg-green-600 hover:bg-green-700'
+            ? 'bg-surface-2 text-faint cursor-not-allowed'
+            : 'bg-accent text-accent-ink hover:bg-accent-hover'
         }`}
       >
         {isSaving ? 'Saving...' : 'Save Worksheet'}

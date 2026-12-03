@@ -1,3 +1,30 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  html {
+    /* Dark native controls (date picker, scrollbars, checkboxes) */
+    color-scheme: dark;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-app text-ink antialiased;
+  }
+
+  /* Default look for text-like inputs; utilities on the element still win */
+  input[type='text'],
+  input[type='number'],
+  input[type='date'] {
+    @apply bg-surface-2;
+  }
+
+  input::placeholder {
+    @apply text-faint;
+  }
+
+  input[type='checkbox'] {
+    accent-color: theme('colors.accent.DEFAULT');
+  }
+}

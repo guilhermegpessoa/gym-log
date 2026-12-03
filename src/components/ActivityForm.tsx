@@ -119,7 +119,7 @@ export default function ActivityForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-6 animate-fade-in">
       {initialData && (
-        <div className="bg-yellow-50 text-yellow-800 p-3 rounded-lg text-sm flex justify-between items-center">
+        <div className="bg-yellow-400/10 text-yellow-300 p-3 rounded-lg text-sm flex justify-between items-center">
           <span>
             ⚠️ Editing workout from{' '}
             <b>{initialData.date.split('-').reverse().join('/')}</b>
@@ -137,7 +137,7 @@ export default function ActivityForm({
       <div>
         <label
           htmlFor="workout-date"
-          className="block text-sm font-medium text-gray-700 mb-1"
+          className="block text-sm font-medium text-ink mb-1"
         >
           Date
         </label>
@@ -147,20 +147,20 @@ export default function ActivityForm({
           required
           value={date}
           onChange={(e) => setDate(e.target.value)}
-          className="block w-full min-w-0 box-border p-3 text-center border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white appearance-none"
+          className="block w-full min-w-0 box-border p-3 text-center border border-line rounded-lg focus:ring-2 focus:ring-accent focus:outline-none bg-surface appearance-none"
           style={{ WebkitAppearance: 'none' }}
         />
       </div>
 
       <div>
         <div className="flex justify-between items-center mb-2">
-          <span className="block text-sm font-medium text-gray-700">
+          <span className="block text-sm font-medium text-ink">
             Muscles Worked
           </span>
           <button
             type="button"
             onClick={handleSelectAll}
-            className="text-xs font-semibold text-blue-600 hover:text-blue-800 hover:bg-blue-50 px-2 py-1 rounded transition-colors"
+            className="text-xs font-semibold text-accent hover:text-accent-hover hover:bg-accent/10 px-2 py-1 rounded transition-colors"
           >
             {selectedActivities.length === ACTIVITY_OPTIONS.length
               ? 'Deselect All'
@@ -172,29 +172,29 @@ export default function ActivityForm({
           {ACTIVITY_OPTIONS.map((option) => (
             <label
               key={option.id}
-              className="flex items-center space-x-2 bg-white p-3 border rounded-lg cursor-pointer hover:bg-gray-50"
+              className="flex items-center space-x-2 bg-surface p-3 border rounded-lg cursor-pointer hover:bg-surface-2"
             >
               <input
                 type="checkbox"
                 checked={selectedActivities.includes(option.id)}
                 onChange={() => handleActivityToggle(option.id)}
-                className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
+                className="w-4 h-4 text-accent rounded focus:ring-accent"
               />
-              <span className="text-gray-700">{option.label}</span>
+              <span className="text-ink">{option.label}</span>
             </label>
           ))}
         </div>
       </div>
 
-      <div className="bg-blue-50 p-4 rounded-xl border border-blue-100">
+      <div className="bg-accent/10 p-4 rounded-xl border border-accent/20">
         <label className="flex items-center space-x-2 cursor-pointer">
           <input
             type="checkbox"
             checked={isCardio}
             onChange={(e) => setIsCardio(e.target.checked)}
-            className="w-5 h-5 text-blue-600 rounded focus:ring-blue-500"
+            className="w-5 h-5 text-accent rounded focus:ring-accent"
           />
-          <span className="font-medium text-blue-800">I did Cardio</span>
+          <span className="font-medium text-accent">I did Cardio</span>
         </label>
 
         {isCardio && (
@@ -202,7 +202,7 @@ export default function ActivityForm({
             <div>
               <label
                 htmlFor="cardio-time"
-                className="block text-xs text-blue-600 mb-1"
+                className="block text-xs text-accent mb-1"
               >
                 Time (min)
               </label>
@@ -215,13 +215,13 @@ export default function ActivityForm({
                 value={cardioTime}
                 onChange={(e) => setCardioTime(e.target.value)}
                 placeholder="30"
-                className="w-full p-2 border border-blue-200 rounded-lg focus:outline-none focus:border-blue-500"
+                className="w-full p-2 border border-accent/30 rounded-lg focus:outline-none focus:border-accent"
               />
             </div>
             <div>
               <label
                 htmlFor="cardio-distance"
-                className="block text-xs text-blue-600 mb-1"
+                className="block text-xs text-accent mb-1"
               >
                 Distance (km)
               </label>
@@ -234,7 +234,7 @@ export default function ActivityForm({
                 value={cardioDistance}
                 onChange={(e) => setCardioDistance(e.target.value)}
                 placeholder="5"
-                className="w-full p-2 border border-blue-200 rounded-lg focus:outline-none focus:border-blue-500"
+                className="w-full p-2 border border-accent/30 rounded-lg focus:outline-none focus:border-accent"
               />
             </div>
           </div>
@@ -244,10 +244,10 @@ export default function ActivityForm({
       <button
         type="submit"
         disabled={isSubmitting}
-        className={`w-full py-3 px-4 text-white font-bold rounded-xl shadow-lg transition-colors ${
+        className={`w-full py-3 px-4 font-bold rounded-xl transition-colors ${
           isSubmitting
-            ? 'bg-gray-400 cursor-not-allowed'
-            : 'bg-blue-600 hover:bg-blue-700'
+            ? 'bg-surface-2 text-faint cursor-not-allowed'
+            : 'bg-accent text-accent-ink hover:bg-accent-hover'
         }`}
       >
         {isSubmitting

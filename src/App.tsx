@@ -96,9 +96,9 @@ function App() {
 
   if (!session) {
     return (
-      <div className="min-h-screen bg-gray-100 p-4 flex items-center justify-center">
+      <div className="min-h-screen bg-app p-4 flex items-center justify-center">
         {loading ? (
-          <div className="text-center text-gray-500">Loading...</div>
+          <div className="text-center text-muted">Loading...</div>
         ) : (
           <Login />
         )}
@@ -107,33 +107,33 @@ function App() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-100 p-4 md:p-8">
-      <div className="max-w-md mx-auto bg-white rounded-xl shadow-md overflow-hidden flex flex-col min-h-[600px]">
+    <div className="min-h-screen bg-app p-4 md:p-8">
+      <div className="max-w-md mx-auto bg-surface border border-line rounded-xl overflow-hidden flex flex-col min-h-[600px]">
         <div className="p-6 pb-2 flex justify-between items-center">
-          <h1 className="text-2xl font-bold text-gray-800">Gym Log 💪</h1>
+          <h1 className="text-2xl font-bold text-ink">Gym Log 💪</h1>
           <button
             onClick={handleLogout}
-            className="text-xs text-gray-500 hover:text-red-500 underline"
+            className="text-xs text-muted hover:text-red-400 underline"
           >
             Sign Out
           </button>
         </div>
 
-        <div className="flex border-b border-gray-200 mb-6 bg-white">
+        <div className="flex border-b border-line mb-6">
           <button
-            className={`flex-1 py-3 text-sm font-semibold transition-colors ${view === 'log' ? 'text-blue-600 border-b-2 border-blue-600' : 'text-gray-400'}`}
+            className={`flex-1 py-3 text-sm font-semibold transition-colors ${view === 'log' ? 'text-accent border-b-2 border-accent' : 'text-muted hover:text-ink'}`}
             onClick={() => setView('log')}
           >
             Log Workout
           </button>
           <button
-            className={`flex-1 py-3 text-sm font-semibold transition-colors ${view === 'routines' ? 'text-blue-600 border-b-2 border-blue-600' : 'text-gray-400'}`}
+            className={`flex-1 py-3 text-sm font-semibold transition-colors ${view === 'routines' ? 'text-accent border-b-2 border-accent' : 'text-muted hover:text-ink'}`}
             onClick={() => setView('routines')}
           >
             Worksheets
           </button>
           <button
-            className={`flex-1 py-3 text-sm font-semibold transition-colors ${view === 'stats' ? 'text-blue-600 border-b-2 border-blue-600' : 'text-gray-400'}`}
+            className={`flex-1 py-3 text-sm font-semibold transition-colors ${view === 'stats' ? 'text-accent border-b-2 border-accent' : 'text-muted hover:text-ink'}`}
             onClick={() => setView('stats')}
           >
             My Stats
@@ -142,7 +142,7 @@ function App() {
 
         <div className="p-6 flex-1">
           {loading ? (
-            <div className="text-center py-10 text-gray-500">
+            <div className="text-center py-10 text-muted">
               Loading your history...
             </div>
           ) : (
@@ -166,7 +166,7 @@ function App() {
                   onEdit={handleEdit}
                 />
               </div>
-          </>
+            </>
           )}
         </div>
       </div>

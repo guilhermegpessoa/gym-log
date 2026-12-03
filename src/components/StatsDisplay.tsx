@@ -76,30 +76,30 @@ export default function StatsDisplay({
   return (
     <div className="space-y-6 animate-fade-in pb-8">
       {/* Responsive Date Filter Section */}
-      <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-        <h3 className="text-xs font-bold text-gray-500 uppercase mb-3">
+      <div className="bg-surface p-4 rounded-xl border border-line shadow-sm overflow-hidden">
+        <h3 className="text-xs font-bold text-muted uppercase mb-3">
           Filter Period
         </h3>
 
         <div className="flex flex-col sm:flex-row gap-3 w-full">
           <div className="w-full">
-            <label className="block text-xs text-gray-400 mb-1">From</label>
+            <label className="block text-xs text-faint mb-1">From</label>
             <input
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="block w-full max-w-full p-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500 bg-gray-50 appearance-none box-border"
+              className="block w-full max-w-full p-2 text-sm border border-line rounded-lg focus:outline-none focus:border-accent bg-surface-2 appearance-none box-border"
               style={{ WebkitAppearance: 'none' }}
             />
           </div>
 
           <div className="w-full">
-            <label className="block text-xs text-gray-400 mb-1">To</label>
+            <label className="block text-xs text-faint mb-1">To</label>
             <input
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="block w-full max-w-full p-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500 bg-gray-50 appearance-none box-border"
+              className="block w-full max-w-full p-2 text-sm border border-line rounded-lg focus:outline-none focus:border-accent bg-surface-2 appearance-none box-border"
               style={{ WebkitAppearance: 'none' }}
             />
           </div>
@@ -108,17 +108,17 @@ export default function StatsDisplay({
 
       {/* Top Cards: General Stats */}
       <div className="grid grid-cols-2 gap-4">
-        <div className="bg-blue-50 p-4 rounded-xl border border-blue-100 text-center">
-          <p className="text-gray-500 text-xs font-bold uppercase">
+        <div className="bg-accent/10 p-4 rounded-xl border border-accent/20 text-center">
+          <p className="text-muted text-xs font-bold uppercase">
             Active Days
           </p>
-          <p className="text-3xl font-extrabold text-blue-600">{uniqueDays}</p>
+          <p className="text-3xl font-extrabold text-accent">{uniqueDays}</p>
         </div>
-        <div className="bg-green-50 p-4 rounded-xl border border-green-100 text-center">
-          <p className="text-gray-500 text-xs font-bold uppercase">
+        <div className="bg-surface p-4 rounded-xl border border-line text-center">
+          <p className="text-muted text-xs font-bold uppercase">
             Activities
           </p>
-          <p className="text-3xl font-extrabold text-green-600">
+          <p className="text-3xl font-extrabold text-ink">
             {totalActivities}
           </p>
         </div>
@@ -126,12 +126,12 @@ export default function StatsDisplay({
 
       {/* Muscle Breakdown */}
       <div>
-        <h3 className="text-lg font-bold text-gray-800 mb-3">
+        <h3 className="text-lg font-bold text-ink mb-3">
           Muscle Breakdown
         </h3>
-        <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+        <div className="bg-surface rounded-xl border border-line shadow-sm overflow-hidden">
           {Object.entries(breakdown).length === 0 ? (
-            <p className="p-4 text-center text-gray-400 text-sm">
+            <p className="p-4 text-center text-faint text-sm">
               No data in this period.
             </p>
           ) : (
@@ -140,10 +140,10 @@ export default function StatsDisplay({
               .map(([name, count], index) => (
                 <div
                   key={name}
-                  className={`flex justify-between items-center p-3 ${index !== 0 ? 'border-t border-gray-100' : ''}`}
+                  className={`flex justify-between items-center p-3 ${index !== 0 ? 'border-t border-line' : ''}`}
                 >
-                  <span className="font-medium text-gray-700">{name}</span>
-                  <span className="bg-gray-100 text-gray-600 py-1 px-3 rounded-full text-xs font-bold">
+                  <span className="font-medium text-ink">{name}</span>
+                  <span className="bg-surface-2 text-muted py-1 px-3 rounded-full text-xs font-bold">
                     {count}
                   </span>
                 </div>
@@ -155,40 +155,40 @@ export default function StatsDisplay({
       {/* Cardio Stats Section */}
       {cardioSessions > 0 && (
         <div>
-          <h3 className="text-lg font-bold text-gray-800 mb-3">Cardio Stats</h3>
-          <div className="bg-orange-50 rounded-xl border border-orange-100 p-4 space-y-4">
-            <div className="flex justify-between items-center border-b border-orange-200 pb-3">
-              <span className="text-orange-900 font-medium">Sessions</span>
-              <span className="text-2xl font-bold text-orange-600">
+          <h3 className="text-lg font-bold text-ink mb-3">Cardio Stats</h3>
+          <div className="bg-orange-500/10 rounded-xl border border-orange-500/20 p-4 space-y-4">
+            <div className="flex justify-between items-center border-b border-orange-500/20 pb-3">
+              <span className="text-orange-200 font-medium">Sessions</span>
+              <span className="text-2xl font-bold text-orange-400">
                 {cardioSessions}
               </span>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
               <div>
-                <p className="text-xs text-orange-800 uppercase font-bold opacity-70">
+                <p className="text-xs text-orange-300 uppercase font-bold opacity-70">
                   Total Time
                 </p>
-                <p className="text-xl font-bold text-orange-700">
+                <p className="text-xl font-bold text-orange-300">
                   {parseFloat(totalCardioTime.toFixed(2))}{' '}
                   <span className="text-sm font-normal">min</span>
                 </p>
               </div>
               <div>
-                <p className="text-xs text-orange-800 uppercase font-bold opacity-70">
+                <p className="text-xs text-orange-300 uppercase font-bold opacity-70">
                   Total Dist
                 </p>
-                <p className="text-xl font-bold text-orange-700">
+                <p className="text-xl font-bold text-orange-300">
                   {parseFloat(totalCardioDistance.toFixed(2))}{' '}
                   <span className="text-sm font-normal">km</span>
                 </p>
               </div>
               {/* Average Pace */}
               <div className="col-span-2 sm:col-span-1">
-                <p className="text-xs text-orange-800 uppercase font-bold opacity-70">
+                <p className="text-xs text-orange-300 uppercase font-bold opacity-70">
                   Avg Pace
                 </p>
-                <p className="text-xl font-bold text-orange-700">
+                <p className="text-xl font-bold text-orange-300">
                   {averagePace} <span className="text-sm font-normal">/km</span>
                 </p>
               </div>
@@ -199,12 +199,12 @@ export default function StatsDisplay({
 
       {/* Recent History List */}
       <div>
-        <h3 className="text-lg font-bold text-gray-800 mb-3">
+        <h3 className="text-lg font-bold text-ink mb-3">
           History ({filteredLogs.length})
         </h3>
         <div className="space-y-3">
           {displayedLogs.length === 0 ? (
-            <p className="text-gray-400 text-sm italic">
+            <p className="text-faint text-sm italic">
               No logs found for this period.
             </p>
           ) : (
@@ -220,17 +220,17 @@ export default function StatsDisplay({
               return (
                 <div
                   key={log.id}
-                  className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm flex justify-between items-center"
+                  className="bg-surface p-4 rounded-xl border border-line shadow-sm flex justify-between items-center"
                 >
                   <div>
-                    <p className="text-sm text-gray-500 font-medium">
+                    <p className="text-sm text-muted font-medium">
                       {formatDate(log.date)}
                     </p>
-                    <p className="font-bold text-gray-800">
+                    <p className="font-bold text-ink">
                       {log.activity_ids.map(labelFor).join(', ') || 'Cardio'}
                     </p>
                     {log.is_cardio && (
-                      <p className="text-xs text-orange-600 mt-1">
+                      <p className="text-xs text-orange-400 mt-1">
                         🏃{' '}
                         {[
                           log.cardio_time ? `${log.cardio_time} min` : null,
@@ -253,7 +253,7 @@ export default function StatsDisplay({
                       type="button"
                       onClick={() => onEdit(log)}
                       aria-label={`Edit workout from ${formatDate(log.date)}`}
-                      className="p-3 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                      className="p-3 text-muted hover:text-accent hover:bg-accent/10 rounded-lg transition-colors"
                     >
                       ✎
                     </button>
@@ -261,7 +261,7 @@ export default function StatsDisplay({
                       type="button"
                       onClick={() => onDelete(log.id)}
                       aria-label={`Delete workout from ${formatDate(log.date)}`}
-                      className="p-3 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                      className="p-3 text-muted hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
                     >
                       🗑️
                     </button>
@@ -274,7 +274,7 @@ export default function StatsDisplay({
           {visibleCount < filteredLogs.length && (
             <button
               onClick={() => setVisibleCount((prev) => prev + 5)}
-              className="w-full py-3 text-sm font-bold text-blue-600 bg-blue-50 rounded-xl hover:bg-blue-100 transition-colors"
+              className="w-full py-3 text-sm font-bold text-accent bg-accent/10 rounded-xl hover:bg-accent/20 transition-colors"
             >
               Show More ({filteredLogs.length - visibleCount} remaining)
             </button>
