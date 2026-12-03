@@ -5,6 +5,7 @@ import StatsDisplay from './components/StatsDisplay';
 import RoutinesManager from './components/RoutinesManager';
 import Login from './components/Login';
 import BottomNav, { type View } from './components/BottomNav';
+import AppSkeleton from './components/AppSkeleton';
 import { useFeedback } from './feedback/FeedbackContext';
 import type { ActivityLog } from './types';
 import type { Session } from '@supabase/supabase-js';
@@ -105,7 +106,11 @@ function App() {
     return (
       <div className="min-h-dvh bg-app p-4 flex items-center justify-center">
         {loading ? (
-          <div className="text-center text-muted">Loading...</div>
+          <div
+            role="status"
+            aria-label="Loading"
+            className="h-8 w-8 animate-spin rounded-full border-2 border-line border-t-accent"
+          />
         ) : (
           <Login />
         )}
@@ -121,7 +126,7 @@ function App() {
       >
         <div className="mx-auto flex max-w-md items-center justify-between px-4 py-3">
           <h1 className="text-xl font-bold text-ink">
-            Gym Log <span aria-hidden="true">💪</span>
+            Gym Log
           </h1>
           <button
             onClick={handleLogout}
@@ -134,9 +139,7 @@ function App() {
 
       <main className="mx-auto max-w-md px-4 pt-5 pb-[calc(6rem+env(safe-area-inset-bottom))]">
         {loading ? (
-          <div className="py-10 text-center text-muted">
-            Loading your history...
-          </div>
+          <AppSkeleton />
         ) : (
           <>
             <div className={view === 'log' ? '' : 'hidden'}>

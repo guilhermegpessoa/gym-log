@@ -29,9 +29,14 @@ export default {
           from: { opacity: '0', transform: 'translateY(4px)' },
           to: { opacity: '1', transform: 'translateY(0)' },
         },
+        grow: {
+          from: { transform: 'scaleX(0)' },
+          to: { transform: 'scaleX(1)' },
+        },
       },
       animation: {
         'fade-in': 'fade-in 0.2s ease-out',
+        grow: 'grow 0.6s ease-out',
       },
     },
   },

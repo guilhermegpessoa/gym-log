@@ -25,7 +25,7 @@ export default function MuscleBars({ items }: MuscleBarsProps) {
           </div>
           <div className="h-2.5 overflow-hidden rounded-full bg-surface-2">
             <div
-              className="h-full rounded-full bg-accent"
+              className="h-full origin-left animate-grow rounded-full bg-accent"
               style={{ width: `${(count / max) * 100}%` }}
             />
           </div>

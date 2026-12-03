@@ -3,6 +3,7 @@ import { supabase } from '../supabase';
 import { useFeedback } from '../feedback/FeedbackContext';
 import type { ActivityLog } from '../types';
 import { ACTIVITY_OPTIONS } from '../constants';
+import MuscleIcon from './MuscleIcon';
 import { splitDuration, toDecimalMinutes } from '../utils/format';
 
 interface ActivityFormProps {
@@ -210,7 +211,7 @@ export default function ActivityForm({
             return (
               <label
                 key={option.id}
-                className={`flex min-h-[3.25rem] cursor-pointer select-none items-center justify-center rounded-xl border px-3 text-center text-sm font-semibold transition-colors focus-within:ring-2 focus-within:ring-accent/60 ${
+                className={`flex min-h-[3.5rem] cursor-pointer select-none items-center gap-3 rounded-xl border px-3 text-sm font-semibold transition focus-within:ring-2 focus-within:ring-accent/60 active:scale-[0.97] ${
                   active
                     ? 'border-accent bg-accent/15 text-accent'
                     : 'border-line bg-surface text-muted hover:text-ink'
@@ -222,6 +223,7 @@ export default function ActivityForm({
                   onChange={() => handleActivityToggle(option.id)}
                   className="sr-only"
                 />
+                <MuscleIcon id={option.id} className="h-9 w-9 shrink-0" />
                 {option.label}
               </label>
             );
@@ -354,7 +356,7 @@ export default function ActivityForm({
         <button
           type="submit"
           disabled={isSubmitting}
-          className={`h-14 w-full rounded-xl text-base font-bold transition-colors ${
+          className={`h-14 w-full rounded-xl text-base font-bold transition active:scale-[0.98] ${
             isSubmitting
               ? 'cursor-not-allowed bg-surface-2 text-faint'
               : 'bg-accent text-accent-ink hover:bg-accent-hover'

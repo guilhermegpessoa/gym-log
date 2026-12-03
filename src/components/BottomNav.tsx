@@ -68,7 +68,7 @@ export default function BottomNav({ view, onChange }: BottomNavProps) {
               type="button"
               onClick={() => onChange(item.id)}
               aria-current={active ? 'page' : undefined}
-              className={`flex flex-1 flex-col items-center justify-center gap-1 text-xs font-semibold transition-colors ${
+              className={`flex flex-1 flex-col items-center justify-center gap-1 text-xs font-semibold transition active:scale-95 ${
                 active ? 'text-accent' : 'text-muted hover:text-ink'
               }`}
             >
