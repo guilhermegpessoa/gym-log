@@ -293,12 +293,15 @@ export default function RoutinesManager() {
                 {routine.exercises?.map((ex) => (
                   <div
                     key={ex.id}
-                    className="flex justify-between gap-3 border-b border-line/50 py-1"
+                    className="flex items-start justify-between gap-3 border-b border-line/50 py-2"
                   >
-                    <span>{ex.name}</span>
-                    <span className="font-mono text-xs text-faint shrink-0">
+                    <span className="min-w-0 flex-1 break-words">{ex.name}</span>
+                    <span className="shrink-0 whitespace-nowrap pt-0.5 font-mono text-xs tabular-nums text-faint">
                       {ex.sets}x{ex.reps}
-                      {ex.weight ? ` | ${ex.weight}kg` : ''}
+                      <span className="mx-1.5">|</span>
+                      <span className="inline-block min-w-[3.5rem] text-right">
+                        {ex.weight ? `${ex.weight}kg` : '—'}
+                      </span>
                     </span>
                   </div>
                 ))}
