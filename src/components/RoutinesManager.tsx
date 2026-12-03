@@ -235,6 +235,18 @@ export default function RoutinesManager() {
     setIsEditing(true);
   };
 
+  // Opens the create form pre-filled with a copy; nothing is saved until
+  // the user taps Save.
+  const duplicateRoutine = (routine: Routine) => {
+    setRoutineName(`${routine.name} (copy)`);
+    setExercises((routine.exercises ?? []).map((ex) => ({ ...ex, id: newId() })));
+    setCurrentRoutineId(null); // it is a new worksheet
+    setLastAddedId(null);
+    setViewArchived(false); // the saved copy will be active
+    setIsEditing(true);
+    toast('Copy ready. Adjust it and tap Save.', 'info');
+  };
+
   const toggleArchiveRoutine = async (routine: Routine) => {
     const isArchiving = !routine.is_archived;
 
@@ -445,7 +457,7 @@ export default function RoutinesManager() {
 
                   {/* Delete is kept apart from the other actions to avoid mis-taps */}
                   <div className="mt-2 flex items-center justify-between border-t border-line pt-3">
-                    <div className="-ml-2 flex gap-1">
+                    <div className="-ml-2 flex flex-wrap gap-1">
                       {!routine.is_archived && (
                         <button
                           type="button"
@@ -455,6 +467,13 @@ export default function RoutinesManager() {
                           Edit
                         </button>
                       )}
+                      <button
+                        type="button"
+                        onClick={() => duplicateRoutine(routine)}
+                        className="rounded-lg px-3 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-surface-2"
+                      >
+                        Duplicate
+                      </button>
                       <button
                         type="button"
                         onClick={() => toggleArchiveRoutine(routine)}
