@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import type { ActivityLog } from '../types';
 import { ACTIVITY_OPTIONS } from '../constants';
-import { formatPace } from '../utils/format';
+import { formatDuration, formatPace } from '../utils/format';
 
 const labelFor = (id: string) =>
   ACTIVITY_OPTIONS.find((opt) => opt.id === id)?.label ?? id;
@@ -170,8 +170,7 @@ export default function StatsDisplay({
                   Total Time
                 </p>
                 <p className="text-xl font-bold text-orange-300">
-                  {parseFloat(totalCardioTime.toFixed(2))}{' '}
-                  <span className="text-sm font-normal">min</span>
+                  {formatDuration(totalCardioTime)}
                 </p>
               </div>
               <div>
@@ -233,7 +232,9 @@ export default function StatsDisplay({
                       <p className="text-xs text-orange-400 mt-1">
                         🏃{' '}
                         {[
-                          log.cardio_time ? `${log.cardio_time} min` : null,
+                          log.cardio_time
+                            ? formatDuration(Number(log.cardio_time))
+                            : null,
                           log.cardio_distance
                             ? `${log.cardio_distance} km`
                             : null,

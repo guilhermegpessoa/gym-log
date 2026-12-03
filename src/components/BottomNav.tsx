@@ -59,7 +59,7 @@ export default function BottomNav({ view, onChange }: BottomNavProps) {
       className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-app/90 backdrop-blur"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
-      <div className="mx-auto flex max-w-md">
+      <div className="mx-auto flex h-16 max-w-md">
         {ITEMS.map((item) => {
           const active = item.id === view;
           return (
@@ -68,7 +68,7 @@ export default function BottomNav({ view, onChange }: BottomNavProps) {
               type="button"
               onClick={() => onChange(item.id)}
               aria-current={active ? 'page' : undefined}
-              className={`flex flex-1 flex-col items-center gap-1 py-2.5 text-xs font-semibold transition-colors ${
+              className={`flex flex-1 flex-col items-center justify-center gap-1 text-xs font-semibold transition-colors ${
                 active ? 'text-accent' : 'text-muted hover:text-ink'
               }`}
             >

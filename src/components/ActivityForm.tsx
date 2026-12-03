@@ -3,6 +3,7 @@ import { supabase } from '../supabase';
 import { useFeedback } from '../feedback/FeedbackContext';
 import type { ActivityLog } from '../types';
 import { ACTIVITY_OPTIONS } from '../constants';
+import { splitDuration, toDecimalMinutes } from '../utils/format';
 
 interface ActivityFormProps {
   onSuccess?: () => void;
@@ -18,6 +19,22 @@ const getLocalDate = () => {
   return `${year}-${month}-${day}`;
 };
 
+const digitsOnly = (value: string, maxLength: number) =>
+  value.replace(/\D/g, '').slice(0, maxLength);
+
+// Accepts "5", "5.2" or "5,2" (comma keyboards) with up to 3 decimals
+const DISTANCE_PATTERN = /^\d*[.,]?\d{0,3}$/;
+const parseDistance = (value: string) => parseFloat(value.replace(',', '.'));
+
+const sectionLabel =
+  'block text-xs font-semibold uppercase tracking-wide text-muted';
+
+const timeInputClass =
+  'h-14 w-full min-w-0 rounded-xl border border-orange-500/30 bg-surface-2 text-center text-2xl font-bold tabular-nums text-ink placeholder:text-faint focus:border-orange-400 focus:outline-none';
+
+const timeCaptionClass =
+  'mt-1.5 block text-center text-[11px] font-medium uppercase tracking-wide text-orange-300/70';
+
 // The parent remounts this form (via `key`) whenever the log being edited
 // changes, so the initial state can be read straight from `initialData`.
 export default function ActivityForm({
@@ -27,13 +44,27 @@ export default function ActivityForm({
 }: ActivityFormProps) {
   const { toast } = useFeedback();
 
+  const initialTime = initialData?.cardio_time
+    ? splitDuration(Number(initialData.cardio_time))
+    : null;
+
   const [date, setDate] = useState(initialData?.date ?? getLocalDate());
   const [selectedActivities, setSelectedActivities] = useState<string[]>(
     initialData?.activity_ids ?? [],
   );
   const [isCardio, setIsCardio] = useState(initialData?.is_cardio ?? false);
-  const [cardioTime, setCardioTime] = useState(
-    initialData?.cardio_time?.toString() ?? '',
+  const [cardioHour, setCardioHour] = useState(
+    initialTime && initialTime.hours > 0 ? String(initialTime.hours) : '',
+  );
+  const [cardioMin, setCardioMin] = useState(
+    initialTime
+      ? initialTime.hours > 0
+        ? String(initialTime.min).padStart(2, '0')
+        : String(initialTime.min)
+      : '',
+  );
+  const [cardioSec, setCardioSec] = useState(
+    initialTime ? String(initialTime.sec).padStart(2, '0') : '',
   );
   const [cardioDistance, setCardioDistance] = useState(
     initialData?.cardio_distance?.toString() ?? '',
@@ -46,19 +77,19 @@ export default function ActivityForm({
     );
   };
 
+  const allSelected = selectedActivities.length === ACTIVITY_OPTIONS.length;
+
   const handleSelectAll = () => {
-    if (selectedActivities.length === ACTIVITY_OPTIONS.length) {
-      setSelectedActivities([]);
-    } else {
-      setSelectedActivities(ACTIVITY_OPTIONS.map((opt) => opt.id));
-    }
+    setSelectedActivities(allSelected ? [] : ACTIVITY_OPTIONS.map((o) => o.id));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    const time = parseFloat(cardioTime);
-    const distance = parseFloat(cardioDistance);
+    const hours = cardioHour === '' ? 0 : parseInt(cardioHour, 10);
+    const min = cardioMin === '' ? 0 : parseInt(cardioMin, 10);
+    const sec = cardioSec === '' ? 0 : parseInt(cardioSec, 10);
+    const distance = parseDistance(cardioDistance);
 
     // Validation
     if (!date) {
@@ -69,11 +100,19 @@ export default function ActivityForm({
       toast('Select at least one muscle group or mark cardio.', 'error');
       return;
     }
-    if (isCardio && !(time > 0)) {
-      toast('Enter the cardio time in minutes.', 'error');
+    if (isCardio && min > 59) {
+      toast('Minutes must be between 00 and 59. Use hours for longer.', 'error');
       return;
     }
-    if (isCardio && cardioDistance !== '' && !(distance > 0)) {
+    if (isCardio && sec > 59) {
+      toast('Seconds must be between 00 and 59.', 'error');
+      return;
+    }
+    if (isCardio && hours * 3600 + min * 60 + sec <= 0) {
+      toast('Enter the cardio time.', 'error');
+      return;
+    }
+    if (isCardio && cardioDistance.trim() !== '' && !(distance > 0)) {
       toast('Distance must be greater than zero (or leave it empty).', 'error');
       return;
     }
@@ -86,7 +125,7 @@ export default function ActivityForm({
       date,
       activity_ids: selectedActivities,
       is_cardio: isCardio,
-      cardio_time: isCardio ? time : null,
+      cardio_time: isCardio ? toDecimalMinutes(hours, min, sec) : null,
       cardio_distance: isCardio && distance > 0 ? distance : null,
     };
 
@@ -109,7 +148,9 @@ export default function ActivityForm({
     } else {
       setSelectedActivities([]);
       setIsCardio(false);
-      setCardioTime('');
+      setCardioHour('');
+      setCardioMin('');
+      setCardioSec('');
       setCardioDistance('');
       toast('Workout saved! 💪', 'success');
     }
@@ -117,9 +158,9 @@ export default function ActivityForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6 animate-fade-in">
+    <form onSubmit={handleSubmit} className="space-y-7 animate-fade-in">
       {initialData && (
-        <div className="bg-yellow-400/10 text-yellow-300 p-3 rounded-lg text-sm flex justify-between items-center">
+        <div className="flex items-center justify-between rounded-xl border border-yellow-400/20 bg-yellow-400/10 p-3 text-sm text-yellow-300">
           <span>
             ⚠️ Editing workout from{' '}
             <b>{initialData.date.split('-').reverse().join('/')}</b>
@@ -127,18 +168,16 @@ export default function ActivityForm({
           <button
             type="button"
             onClick={onCancel}
-            className="underline font-bold"
+            className="px-2 py-1 font-bold underline"
           >
             Cancel
           </button>
         </div>
       )}
 
+      {/* Date */}
       <div>
-        <label
-          htmlFor="workout-date"
-          className="block text-sm font-medium text-ink mb-1"
-        >
+        <label htmlFor="workout-date" className={`${sectionLabel} mb-2`}>
           Date
         </label>
         <input
@@ -147,115 +186,187 @@ export default function ActivityForm({
           required
           value={date}
           onChange={(e) => setDate(e.target.value)}
-          className="block w-full min-w-0 box-border p-3 text-center border border-line rounded-lg focus:ring-2 focus:ring-accent focus:outline-none bg-surface appearance-none"
+          className="block h-12 w-full min-w-0 box-border appearance-none rounded-xl border border-line bg-surface-2 px-3 text-center text-ink focus:border-accent focus:outline-none"
           style={{ WebkitAppearance: 'none' }}
         />
       </div>
 
+      {/* Muscle groups */}
       <div>
-        <div className="flex justify-between items-center mb-2">
-          <span className="block text-sm font-medium text-ink">
-            Muscles Worked
-          </span>
+        <div className="mb-2 flex items-center justify-between">
+          <span className={sectionLabel}>Muscles worked</span>
           <button
             type="button"
             onClick={handleSelectAll}
-            className="text-xs font-semibold text-accent hover:text-accent-hover hover:bg-accent/10 px-2 py-1 rounded transition-colors"
+            className="-mr-2 rounded-lg px-2 py-1.5 text-xs font-semibold text-accent transition-colors hover:bg-accent/10 hover:text-accent-hover"
           >
-            {selectedActivities.length === ACTIVITY_OPTIONS.length
-              ? 'Deselect All'
-              : 'Select All'}
+            {allSelected ? 'Deselect all' : 'Select all'}
           </button>
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
-          {ACTIVITY_OPTIONS.map((option) => (
-            <label
-              key={option.id}
-              className="flex items-center space-x-2 bg-surface p-3 border rounded-lg cursor-pointer hover:bg-surface-2"
-            >
-              <input
-                type="checkbox"
-                checked={selectedActivities.includes(option.id)}
-                onChange={() => handleActivityToggle(option.id)}
-                className="w-4 h-4 text-accent rounded focus:ring-accent"
-              />
-              <span className="text-ink">{option.label}</span>
-            </label>
-          ))}
+        <div className="grid grid-cols-2 gap-2.5">
+          {ACTIVITY_OPTIONS.map((option) => {
+            const active = selectedActivities.includes(option.id);
+            return (
+              <label
+                key={option.id}
+                className={`flex min-h-[3.25rem] cursor-pointer select-none items-center justify-center rounded-xl border px-3 text-center text-sm font-semibold transition-colors focus-within:ring-2 focus-within:ring-accent/60 ${
+                  active
+                    ? 'border-accent bg-accent/15 text-accent'
+                    : 'border-line bg-surface text-muted hover:text-ink'
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={active}
+                  onChange={() => handleActivityToggle(option.id)}
+                  className="sr-only"
+                />
+                {option.label}
+              </label>
+            );
+          })}
         </div>
       </div>
 
-      <div className="bg-accent/10 p-4 rounded-xl border border-accent/20">
-        <label className="flex items-center space-x-2 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={isCardio}
-            onChange={(e) => setIsCardio(e.target.checked)}
-            className="w-5 h-5 text-accent rounded focus:ring-accent"
-          />
-          <span className="font-medium text-accent">I did Cardio</span>
+      {/* Cardio */}
+      <div className="rounded-xl border border-orange-500/20 bg-orange-500/10 p-4">
+        <label className="flex cursor-pointer items-center justify-between gap-3">
+          <span className="font-semibold text-orange-300">I did cardio</span>
+          <span className="relative inline-flex">
+            <input
+              type="checkbox"
+              role="switch"
+              checked={isCardio}
+              onChange={(e) => setIsCardio(e.target.checked)}
+              className="peer sr-only"
+            />
+            <span className="h-7 w-12 rounded-full border border-line bg-surface-2 transition-colors peer-checked:border-orange-400 peer-checked:bg-orange-400 peer-focus-visible:ring-2 peer-focus-visible:ring-orange-300" />
+            <span className="pointer-events-none absolute left-1 top-1 h-5 w-5 rounded-full bg-muted transition-transform peer-checked:translate-x-5 peer-checked:bg-app" />
+          </span>
         </label>
 
         {isCardio && (
-          <div className="grid grid-cols-2 gap-4 mt-3 animate-fade-in">
+          <div className="mt-5 space-y-5 animate-fade-in">
             <div>
-              <label
-                htmlFor="cardio-time"
-                className="block text-xs text-accent mb-1"
+              <span
+                id="cardio-time-label"
+                className="mb-2 block text-xs font-semibold uppercase tracking-wide text-orange-300/80"
               >
-                Time (min)
-              </label>
-              <input
-                id="cardio-time"
-                type="number"
-                inputMode="decimal"
-                min="0"
-                step="any"
-                value={cardioTime}
-                onChange={(e) => setCardioTime(e.target.value)}
-                placeholder="30"
-                className="w-full p-2 border border-accent/30 rounded-lg focus:outline-none focus:border-accent"
-              />
+                Time (hh:mm:ss)
+              </span>
+              <div
+                role="group"
+                aria-labelledby="cardio-time-label"
+                className="flex items-start gap-2"
+              >
+                <div className="min-w-0 flex-1">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    aria-label="Hours"
+                    placeholder="00"
+                    value={cardioHour}
+                    onChange={(e) =>
+                      setCardioHour(digitsOnly(e.target.value, 2))
+                    }
+                    className={timeInputClass}
+                  />
+                  <span className={timeCaptionClass}>hh</span>
+                </div>
+                <span
+                  aria-hidden="true"
+                  className="mt-3 text-2xl font-bold text-orange-300"
+                >
+                  :
+                </span>
+                <div className="min-w-0 flex-1">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    aria-label="Minutes"
+                    placeholder="00"
+                    value={cardioMin}
+                    onChange={(e) => setCardioMin(digitsOnly(e.target.value, 2))}
+                    onBlur={() =>
+                      setCardioMin((v) =>
+                        v !== '' && cardioHour !== '' ? v.padStart(2, '0') : v,
+                      )
+                    }
+                    className={timeInputClass}
+                  />
+                  <span className={timeCaptionClass}>mm</span>
+                </div>
+                <span
+                  aria-hidden="true"
+                  className="mt-3 text-2xl font-bold text-orange-300"
+                >
+                  :
+                </span>
+                <div className="min-w-0 flex-1">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    aria-label="Seconds"
+                    placeholder="00"
+                    value={cardioSec}
+                    onChange={(e) => setCardioSec(digitsOnly(e.target.value, 2))}
+                    onBlur={() =>
+                      setCardioSec((v) => (v === '' ? v : v.padStart(2, '0')))
+                    }
+                    className={timeInputClass}
+                  />
+                  <span className={timeCaptionClass}>ss</span>
+                </div>
+              </div>
             </div>
+
             <div>
               <label
                 htmlFor="cardio-distance"
-                className="block text-xs text-accent mb-1"
+                className="mb-2 block text-xs font-semibold uppercase tracking-wide text-orange-300/80"
               >
                 Distance (km)
               </label>
               <input
                 id="cardio-distance"
-                type="number"
+                type="text"
                 inputMode="decimal"
-                min="0"
-                step="any"
+                placeholder="0.0"
                 value={cardioDistance}
-                onChange={(e) => setCardioDistance(e.target.value)}
-                placeholder="5"
-                className="w-full p-2 border border-accent/30 rounded-lg focus:outline-none focus:border-accent"
+                onChange={(e) => {
+                  if (DISTANCE_PATTERN.test(e.target.value)) {
+                    setCardioDistance(e.target.value);
+                  }
+                }}
+                className={timeInputClass}
               />
             </div>
           </div>
         )}
       </div>
 
-      <button
-        type="submit"
-        disabled={isSubmitting}
-        className={`w-full py-3 px-4 font-bold rounded-xl transition-colors ${
-          isSubmitting
-            ? 'bg-surface-2 text-faint cursor-not-allowed'
-            : 'bg-accent text-accent-ink hover:bg-accent-hover'
-        }`}
-      >
-        {isSubmitting
-          ? 'Saving...'
-          : initialData
-            ? 'Update Workout'
-            : 'Log Workout'}
-      </button>
+      {/* Save button stays visible above the bottom navigation */}
+      <div className="sticky bottom-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom))] z-20 -mx-4 bg-gradient-to-t from-app from-60% to-transparent px-4 pb-3 pt-6">
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className={`h-14 w-full rounded-xl text-base font-bold transition-colors ${
+            isSubmitting
+              ? 'cursor-not-allowed bg-surface-2 text-faint'
+              : 'bg-accent text-accent-ink hover:bg-accent-hover'
+          }`}
+        >
+          {isSubmitting
+            ? 'Saving...'
+            : initialData
+              ? 'Update Workout'
+              : 'Log Workout'}
+        </button>
+      </div>
     </form>
   );
 }

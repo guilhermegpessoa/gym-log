@@ -3,6 +3,11 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    /* Height of the fixed bottom navigation (4rem + 1px border) */
+    --bottom-nav-h: calc(4rem + 1px);
+  }
+
   html {
     /* Dark native controls (date picker, scrollbars, checkboxes) */
     color-scheme: dark;
