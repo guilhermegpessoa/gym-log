@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { supabase } from '../supabase';
 import { useFeedback } from '../feedback/FeedbackContext';
 import type { Routine, ExerciseTemplate } from '../types';
+import ExerciseVideoSheet from './ExerciseVideoSheet';
 import {
   formatWeights,
   getWeights,
@@ -18,6 +19,7 @@ interface DraftExercise {
   sets: number;
   reps: string;
   weights: string[]; // one entry per set ('' = not set)
+  videoUrl?: string; // kept as is so editing a worksheet never drops it
 }
 
 const toDraft = (ex: ExerciseTemplate, id: string = ex.id): DraftExercise => ({
@@ -26,6 +28,7 @@ const toDraft = (ex: ExerciseTemplate, id: string = ex.id): DraftExercise => ({
   sets: ex.sets,
   reps: ex.reps,
   weights: getWeights(ex).map((w) => (w === null ? '' : String(w))),
+  videoUrl: ex.videoUrl,
 });
 
 // Accepts "40", "6.25" or "6,25" (comma keyboards) with up to 2 decimals
@@ -129,6 +132,11 @@ export default function RoutinesManager() {
   // Exercises whose weight is edited set by set
   const [perSetIds, setPerSetIds] = useState<string[]>([]);
   const [lastAddedId, setLastAddedId] = useState<string | null>(null);
+  // Exercise whose video sheet is open
+  const [videoTarget, setVideoTarget] = useState<{
+    routineId: string;
+    exerciseId: string;
+  } | null>(null);
 
   const fetchRoutines = useCallback(async () => {
     const { data, error } = await supabase
@@ -268,6 +276,7 @@ export default function RoutinesManager() {
           sets,
           reps: ex.reps,
           weights: resizeWeights(ex.weights, sets, '').map(parseWeight),
+          ...(ex.videoUrl ? { videoUrl: ex.videoUrl } : {}),
         };
       })
       .filter((ex) => ex.name);
@@ -322,6 +331,41 @@ export default function RoutinesManager() {
     loadDrafts((routine.exercises || []).map((ex) => toDraft(ex)));
     setCurrentRoutineId(routine.id);
     setIsEditing(true);
+  };
+
+  // Saves (or removes) the video link of one exercise without opening the
+  // edit form. Returns true when the change was stored.
+  const saveVideoUrl = async (
+    routineId: string,
+    exerciseId: string,
+    url: string | null,
+  ): Promise<boolean> => {
+    const routine = routines.find((r) => r.id === routineId);
+    if (!routine) return false;
+
+    const updated = (routine.exercises ?? []).map((ex) => {
+      if (ex.id !== exerciseId) return ex;
+      const next: ExerciseTemplate = { ...ex };
+      if (url) next.videoUrl = url;
+      else delete next.videoUrl;
+      return next;
+    });
+
+    const { data, error } = await supabase
+      .from('routines')
+      .update({ exercises: updated })
+      .eq('id', routineId)
+      .select('id');
+
+    if (error || !data || data.length === 0) {
+      console.error('Error saving video link:', error);
+      toast(errorMessage(error, 'Could not save the video link.'), 'error');
+      return false;
+    }
+
+    toast(url ? 'Video link saved.' : 'Video link removed.', 'success');
+    await fetchRoutines();
+    return true;
   };
 
   // Opens the create form pre-filled with a copy; nothing is saved until
@@ -416,6 +460,13 @@ export default function RoutinesManager() {
   const displayedRoutines = routines.filter((r) =>
     viewArchived ? r.is_archived : !r.is_archived,
   );
+
+  // The exercise shown in the video sheet (read from the latest loaded data)
+  const sheetExercise = videoTarget
+    ? routines
+        .find((r) => r.id === videoTarget.routineId)
+        ?.exercises?.find((ex) => ex.id === videoTarget.exerciseId)
+    : undefined;
 
   // VIEW MODE
   if (!isEditing) {
@@ -530,9 +581,21 @@ export default function RoutinesManager() {
                         className="flex items-start justify-between gap-3 py-2.5"
                       >
                         {/* min-w-0 lets the name shrink and wrap instead of overflowing */}
-                        <span className="min-w-0 flex-1 break-words">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setVideoTarget({
+                              routineId: routine.id,
+                              exerciseId: ex.id,
+                            })
+                          }
+                          aria-label={`Videos for ${ex.name}`}
+                          className={`min-w-0 flex-1 break-words text-left underline decoration-faint decoration-dotted underline-offset-4 transition-colors hover:text-accent ${
+                            ex.videoUrl ? 'text-accent' : ''
+                          }`}
+                        >
                           {ex.name}
-                        </span>
+                        </button>
                         <span className="shrink-0 whitespace-nowrap pt-0.5 font-mono text-xs tabular-nums text-faint">
                           {ex.sets}x{ex.reps}
                           <span className="mx-1.5">|</span>
@@ -583,6 +646,18 @@ export default function RoutinesManager() {
               );
             })}
           </div>
+        )}
+
+        {sheetExercise && videoTarget && (
+          <ExerciseVideoSheet
+            key={`${videoTarget.exerciseId}-${sheetExercise.videoUrl ?? ''}`}
+            exerciseName={sheetExercise.name}
+            videoUrl={sheetExercise.videoUrl}
+            onSave={(url) =>
+              saveVideoUrl(videoTarget.routineId, videoTarget.exerciseId, url)
+            }
+            onClose={() => setVideoTarget(null)}
+          />
         )}
       </div>
     );

@@ -43,15 +43,10 @@ Depends on TD-1 and TD-2 where noted.
 - Weekly goal, streaks and a calendar heatmap
 - Cardio improvements: type (treadmill, outdoor, bike) and a weekly km chart
 - Offline support with a sync queue
-- CSV export and duplicate worksheet
+- CSV export (not needed for now)
 - Body measurements
-- Exercise explanation videos (see below)
 
-### Idea: exercise explanation videos
-Associate a how-to video with each exercise. Suggested path, from simplest to most complex:
+### Exercise explanation videos
+**Implemented:** tapping an exercise name in a worksheet opens a sheet with a YouTube search, a TikTok search and a field to save a video link (`videoUrl` in the exercise JSON). The saved link opens directly.
 
-1. A "Search video" button that opens a YouTube search for the exercise name (no API key, no quota).
-2. An optional `videoUrl` per exercise, saved inside the worksheet JSON, with a play button on the card that opens the embedded player on tap (lazy loaded).
-3. Optional later: search through the YouTube Data API from a small serverless function and let the user pick one of a few results. The default quota is about 100 searches per day, so the chosen video id must be stored, never searched on every view.
-
-An exercise database with GIFs/videos (e.g. ExerciseDB) is possible but the catalogue is in English and mapping Portuguese machine names to it would be manual work. Embedded players need internet (no offline), and some videos block embedding, so keep an external-link fallback.
+**Still optional:** searching through the YouTube Data API from a small serverless function and letting the user pick one of a few results. The default quota is about 100 searches per day, so the chosen video id must be stored, never searched on every view. Also: reuse the sheet on the workout screen once TD-1 exists.
