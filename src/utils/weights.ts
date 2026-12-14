@@ -29,7 +29,8 @@ export function resizeWeights<T>(weights: T[], sets: number, empty: T): T[] {
  * older version of the app) is treated as "not set".
  */
 export function getWeights(
-  exercise: Pick<ExerciseTemplate, 'sets' | 'weights'>,
+  exercise: Pick<ExerciseTemplate, 'sets'> &
+    Partial<Pick<ExerciseTemplate, 'weights'>>,
 ): SetWeights {
   return resizeWeights(exercise.weights ?? [], exercise.sets, null);
 }
