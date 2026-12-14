@@ -3,7 +3,10 @@ export interface ExerciseTemplate {
   name: string;
   sets: number;
   reps: string;
-  weight: string;
+  /** One weight in kg per set (null = not set). */
+  weights?: (number | null)[];
+  /** Legacy free-text weight ("40", "23-27-32"); read-only, replaced by `weights`. */
+  weight?: string;
 }
 
 export interface Routine {

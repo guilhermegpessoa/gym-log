@@ -2,6 +2,34 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { supabase } from '../supabase';
 import { useFeedback } from '../feedback/FeedbackContext';
 import type { Routine, ExerciseTemplate } from '../types';
+import {
+  formatWeights,
+  getWeights,
+  hasVaryingWeights,
+  parseWeight,
+  resizeWeights,
+} from '../utils/weights';
+
+// An exercise as edited in the form: weights stay as text while typing
+// ("6," is not a number yet) and are converted when saving.
+interface DraftExercise {
+  id: string;
+  name: string;
+  sets: number;
+  reps: string;
+  weights: string[]; // one entry per set ('' = not set)
+}
+
+const toDraft = (ex: ExerciseTemplate, id: string = ex.id): DraftExercise => ({
+  id,
+  name: ex.name,
+  sets: ex.sets,
+  reps: ex.reps,
+  weights: getWeights(ex).map((w) => (w === null ? '' : String(w))),
+});
+
+// Accepts "40", "6.25" or "6,25" (comma keyboards) with up to 2 decimals
+const WEIGHT_PATTERN = /^\d*[.,]?\d{0,2}$/;
 
 // crypto.randomUUID only exists in secure contexts (https / localhost), so
 // fall back for testing the dev server from a phone over http://<lan-ip>.
@@ -97,7 +125,9 @@ export default function RoutinesManager() {
   const [isEditing, setIsEditing] = useState(false);
   const [currentRoutineId, setCurrentRoutineId] = useState<string | null>(null);
   const [routineName, setRoutineName] = useState('');
-  const [exercises, setExercises] = useState<ExerciseTemplate[]>([]);
+  const [exercises, setExercises] = useState<DraftExercise[]>([]);
+  // Exercises whose weight is edited set by set
+  const [perSetIds, setPerSetIds] = useState<string[]>([]);
   const [lastAddedId, setLastAddedId] = useState<string | null>(null);
 
   const fetchRoutines = useCallback(async () => {
@@ -125,12 +155,12 @@ export default function RoutinesManager() {
     fetchRoutines();
   };
 
-  const blankExercise = (): ExerciseTemplate => ({
+  const blankExercise = (): DraftExercise => ({
     id: newId(),
     name: '',
     sets: 3,
     reps: '12',
-    weight: '',
+    weights: ['', '', ''],
   });
 
   const handleAddExercise = () => {
@@ -145,18 +175,70 @@ export default function RoutinesManager() {
     setIsEditing(true);
   };
 
-  const handleExerciseChange = (
+  const updateExercise = (
     id: string,
-    field: keyof ExerciseTemplate,
-    value: string | number,
+    change: (ex: DraftExercise) => DraftExercise,
   ) => {
-    setExercises(
-      exercises.map((ex) => (ex.id === id ? { ...ex, [field]: value } : ex)),
-    );
+    setExercises((prev) => prev.map((ex) => (ex.id === id ? change(ex) : ex)));
+  };
+
+  const handleTextChange = (id: string, field: 'name' | 'reps', value: string) => {
+    updateExercise(id, (ex) => ({ ...ex, [field]: value }));
+  };
+
+  // Changing the number of sets keeps one weight per set
+  const handleSetsChange = (id: string, sets: number) => {
+    updateExercise(id, (ex) => ({
+      ...ex,
+      sets,
+      weights: resizeWeights(ex.weights, sets, ''),
+    }));
+  };
+
+  // Single mode writes the same weight on every set; per-set mode writes one
+  const handleWeightChange = (id: string, index: number, text: string) => {
+    if (!WEIGHT_PATTERN.test(text)) return;
+    const perSet = perSetIds.includes(id);
+    updateExercise(id, (ex) => ({
+      ...ex,
+      weights: perSet
+        ? ex.weights.map((w, i) => (i === index ? text : w))
+        : ex.weights.map(() => text),
+    }));
+  };
+
+  const togglePerSet = async (ex: DraftExercise) => {
+    if (!perSetIds.includes(ex.id)) {
+      setPerSetIds((prev) => [...prev, ex.id]);
+      return;
+    }
+
+    // Going back to a single weight overwrites the other sets
+    if (hasVaryingWeights(ex.weights)) {
+      const ok = await confirm(
+        'Use the first set\'s weight for all sets? The other weights will be replaced.',
+        { confirmLabel: 'Use first set' },
+      );
+      if (!ok) return;
+    }
+    setPerSetIds((prev) => prev.filter((id) => id !== ex.id));
+    updateExercise(ex.id, (current) => ({
+      ...current,
+      weights: current.weights.map(() => current.weights[0] ?? ''),
+    }));
   };
 
   const handleRemoveExercise = (id: string) => {
     setExercises(exercises.filter((ex) => ex.id !== id));
+    setPerSetIds((prev) => prev.filter((exId) => exId !== id));
+  };
+
+  // Loads exercises into the form and opens per-set mode where weights differ
+  const loadDrafts = (drafts: DraftExercise[]) => {
+    setExercises(drafts);
+    setPerSetIds(
+      drafts.filter((d) => hasVaryingWeights(d.weights)).map((d) => d.id),
+    );
   };
 
   const resetForm = () => {
@@ -164,6 +246,7 @@ export default function RoutinesManager() {
     setCurrentRoutineId(null);
     setRoutineName('');
     setExercises([]);
+    setPerSetIds([]);
     setLastAddedId(null);
   };
 
@@ -174,13 +257,19 @@ export default function RoutinesManager() {
       return;
     }
 
-    // Drop empty rows and make sure sets is at least 1
-    const cleaned = exercises
-      .map((ex) => ({
-        ...ex,
-        name: ex.name.trim(),
-        sets: Math.max(1, ex.sets || 1),
-      }))
+    // Drop empty rows, make sure sets is at least 1 and store one numeric
+    // weight per set (the legacy `weight` text is not written anymore)
+    const cleaned: ExerciseTemplate[] = exercises
+      .map((ex) => {
+        const sets = Math.max(1, ex.sets || 1);
+        return {
+          id: ex.id,
+          name: ex.name.trim(),
+          sets,
+          reps: ex.reps,
+          weights: resizeWeights(ex.weights, sets, '').map(parseWeight),
+        };
+      })
       .filter((ex) => ex.name);
 
     if (cleaned.length === 0) {
@@ -230,7 +319,7 @@ export default function RoutinesManager() {
 
   const editRoutine = (routine: Routine) => {
     setRoutineName(routine.name);
-    setExercises(routine.exercises || []);
+    loadDrafts((routine.exercises || []).map((ex) => toDraft(ex)));
     setCurrentRoutineId(routine.id);
     setIsEditing(true);
   };
@@ -239,7 +328,7 @@ export default function RoutinesManager() {
   // the user taps Save.
   const duplicateRoutine = (routine: Routine) => {
     setRoutineName(`${routine.name} (copy)`);
-    setExercises((routine.exercises ?? []).map((ex) => ({ ...ex, id: newId() })));
+    loadDrafts((routine.exercises ?? []).map((ex) => toDraft(ex, newId())));
     setCurrentRoutineId(null); // it is a new worksheet
     setLastAddedId(null);
     setViewArchived(false); // the saved copy will be active
@@ -448,7 +537,7 @@ export default function RoutinesManager() {
                           {ex.sets}x{ex.reps}
                           <span className="mx-1.5">|</span>
                           <span className="inline-block min-w-[3.5rem] text-right">
-                            {ex.weight ? `${ex.weight}kg` : '—'}
+                            {formatWeights(getWeights(ex))}
                           </span>
                         </span>
                       </div>
@@ -560,12 +649,12 @@ export default function RoutinesManager() {
                 placeholder="Name (e.g., Leg Extension)"
                 value={ex.name}
                 onChange={(e) =>
-                  handleExerciseChange(ex.id, 'name', e.target.value)
+                  handleTextChange(ex.id, 'name', e.target.value)
                 }
                 className="h-12 w-full rounded-lg border border-line bg-surface-2 px-3 text-ink focus:border-accent focus:outline-none"
               />
 
-              <div className="mt-3 grid grid-cols-3 gap-2">
+              <div className="mt-3 grid grid-cols-2 gap-2">
                 <div>
                   <label htmlFor={`sets-${ex.id}`} className={fieldLabel}>
                     Sets
@@ -577,11 +666,7 @@ export default function RoutinesManager() {
                     min="1"
                     value={ex.sets}
                     onChange={(e) =>
-                      handleExerciseChange(
-                        ex.id,
-                        'sets',
-                        parseInt(e.target.value) || 0,
-                      )
+                      handleSetsChange(ex.id, parseInt(e.target.value) || 0)
                     }
                     className={fieldInput}
                   />
@@ -595,27 +680,69 @@ export default function RoutinesManager() {
                     type="text"
                     value={ex.reps}
                     onChange={(e) =>
-                      handleExerciseChange(ex.id, 'reps', e.target.value)
+                      handleTextChange(ex.id, 'reps', e.target.value)
                     }
                     className={fieldInput}
                   />
                 </div>
-                <div>
-                  <label htmlFor={`weight-${ex.id}`} className={fieldLabel}>
-                    Weight (kg)
-                  </label>
+              </div>
+
+              <div className="mt-3">
+                <div className="mb-1 flex items-center justify-between">
+                  <span className={fieldLabel + ' !mb-0'}>
+                    {perSetIds.includes(ex.id)
+                      ? 'Weight per set (kg)'
+                      : 'Weight (kg)'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => togglePerSet(ex)}
+                    className="-mr-2 rounded-lg px-2 py-1.5 text-xs font-semibold text-accent transition-colors hover:bg-accent/10"
+                  >
+                    {perSetIds.includes(ex.id)
+                      ? 'Same for all sets'
+                      : 'Different per set'}
+                  </button>
+                </div>
+
+                {perSetIds.includes(ex.id) ? (
+                  <div className="grid grid-cols-3 gap-2">
+                    {ex.weights.map((weight, setIndex) => (
+                      <div key={setIndex}>
+                        <label
+                          htmlFor={`weight-${ex.id}-${setIndex}`}
+                          className="mb-1 block text-center text-[10px] font-semibold uppercase tracking-wide text-faint"
+                        >
+                          Set {setIndex + 1}
+                        </label>
+                        <input
+                          id={`weight-${ex.id}-${setIndex}`}
+                          type="text"
+                          inputMode="decimal"
+                          placeholder="—"
+                          value={weight}
+                          onChange={(e) =>
+                            handleWeightChange(ex.id, setIndex, e.target.value)
+                          }
+                          className={fieldInput}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                ) : (
                   <input
                     id={`weight-${ex.id}`}
                     type="text"
                     inputMode="decimal"
+                    aria-label="Weight in kg"
                     placeholder="—"
-                    value={ex.weight}
+                    value={ex.weights[0] ?? ''}
                     onChange={(e) =>
-                      handleExerciseChange(ex.id, 'weight', e.target.value)
+                      handleWeightChange(ex.id, 0, e.target.value)
                     }
                     className={fieldInput}
                   />
-                </div>
+                )}
               </div>
             </div>
           ))}

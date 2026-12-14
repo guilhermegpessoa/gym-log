@@ -9,7 +9,7 @@ Items we decided to postpone on purpose. Revisit after the design work.
 | ID | Item | Status | Priority |
 | --- | --- | --- | --- |
 | TD-1 | Link worksheets to workout logs | todo | High |
-| TD-2 | Store exercise weight as a number | todo | High |
+| TD-2 | Store exercise weight per set, as numbers | in progress | High |
 | TD-3 | Extract stats calculations into pure, tested functions | todo | Medium |
 | TD-4 | Database hardening | in progress | Low |
 
@@ -20,12 +20,13 @@ Today a worksheet (`routines`) and a workout log (`activities`) are unrelated. T
 - Open decisions: shape of the per-set data, whether free (worksheet-less) workouts stay supported, and whether muscle groups should be inferred from the worksheet.
 - `ActivityLog` in `src/types.ts` already has an `exercises?: unknown` field to be typed here.
 
-### TD-2 · Store exercise weight as a number
-`ExerciseTemplate.weight` is a string, which blocks progression charts and personal records.
+### TD-2 · Store exercise weight per set, as numbers
+`ExerciseTemplate.weight` used to be free text, which blocks progression charts and personal records. Some worksheets use a different weight per set (`23-27-32`), so the decision was **one numeric weight per set**: `weights: (number | null)[]`.
 
-- Needs a migration of the existing `routines.exercises` JSON (strings like `"40"` to numbers).
-- Export both tables to CSV before migrating (the free Supabase plan has no backups).
-- Best done together with TD-1.
+- **Stage 1 (app):** the app reads both the new `weights` list and the legacy `weight` text (`src/utils/weights.ts`) and always saves `weights`. The worksheet form has a single weight field plus a "Different per set" mode.
+- **Stage 2 (data):** a SQL migration converts the remaining legacy values and drops the old `weight` key. Run it only after Stage 1 is deployed, with a preview first and a CSV export of `routines` (the free Supabase plan has no backups).
+- **After Stage 2:** remove the legacy `weight` field and `parseLegacyWeight` fallback.
+- Best done together with TD-1, which will record the weights actually lifted in each workout.
 
 ### TD-3 · Extract stats calculations into pure, tested functions
 The totals, breakdown and pace logic live inside `StatsDisplay`. Moving them to `src/utils/` allows unit tests with Vitest (the setup already exists, see `src/utils/format.test.ts`).
@@ -46,3 +47,13 @@ Depends on TD-1 and TD-2 where noted.
 - Offline support with a sync queue
 - CSV export and duplicate worksheet
 - Body measurements
+- Exercise explanation videos (see below)
+
+### Idea: exercise explanation videos
+Associate a how-to video with each exercise. Suggested path, from simplest to most complex:
+
+1. A "Search video" button that opens a YouTube search for the exercise name (no API key, no quota).
+2. An optional `videoUrl` per exercise, saved inside the worksheet JSON, with a play button on the card that opens the embedded player on tap (lazy loaded).
+3. Optional later: search through the YouTube Data API from a small serverless function and let the user pick one of a few results. The default quota is about 100 searches per day, so the chosen video id must be stored, never searched on every view.
+
+An exercise database with GIFs/videos (e.g. ExerciseDB) is possible but the catalogue is in English and mapping Portuguese machine names to it would be manual work. Embedded players need internet (no offline), and some videos block embedding, so keep an external-link fallback.
