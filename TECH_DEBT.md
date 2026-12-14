@@ -9,7 +9,7 @@ Items we decided to postpone on purpose. Revisit after the design work.
 | ID | Item | Status | Priority |
 | --- | --- | --- | --- |
 | TD-1 | Link worksheets to workout logs | todo | High |
-| TD-2 | Store exercise weight per set, as numbers | in progress | High |
+| TD-2 | Store exercise weight per set, as numbers | done | High |
 | TD-3 | Extract stats calculations into pure, tested functions | todo | Medium |
 | TD-4 | Database hardening | in progress | Low |
 
@@ -21,12 +21,10 @@ Today a worksheet (`routines`) and a workout log (`activities`) are unrelated. T
 - `ActivityLog` in `src/types.ts` already has an `exercises?: unknown` field to be typed here.
 
 ### TD-2 · Store exercise weight per set, as numbers
-`ExerciseTemplate.weight` used to be free text, which blocks progression charts and personal records. Some worksheets use a different weight per set (`23-27-32`), so the decision was **one numeric weight per set**: `weights: (number | null)[]`.
+Done. Each exercise stores `weights: (number | null)[]`, one numeric weight per set (some worksheets use a different weight per set, e.g. 23-27-32). The legacy free-text `weight` was migrated with a SQL script and the fallback code was removed.
 
-- **Stage 1 (app):** the app reads both the new `weights` list and the legacy `weight` text (`src/utils/weights.ts`) and always saves `weights`. The worksheet form has a single weight field plus a "Different per set" mode.
-- **Stage 2 (data):** a SQL migration converts the remaining legacy values and drops the old `weight` key. Run it only after Stage 1 is deployed, with a preview first and a CSV export of `routines` (the free Supabase plan has no backups).
-- **After Stage 2:** remove the legacy `weight` field and `parseLegacyWeight` fallback.
-- Best done together with TD-1, which will record the weights actually lifted in each workout.
+- **Cleanup pending:** drop the safety copy `routines_backup_20261213` after a few days of normal use (`drop table routines_backup_20261213;`).
+- Unlocks TD-1 and the progression features, which record the weights actually lifted in each workout.
 
 ### TD-3 · Extract stats calculations into pure, tested functions
 The totals, breakdown and pace logic live inside `StatsDisplay`. Moving them to `src/utils/` allows unit tests with Vitest (the setup already exists, see `src/utils/format.test.ts`).

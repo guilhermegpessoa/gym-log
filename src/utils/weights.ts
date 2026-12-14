@@ -25,25 +25,13 @@ export function resizeWeights<T>(weights: T[], sets: number, empty: T): T[] {
 }
 
 /**
- * Reads the legacy free-text weight: "40" means the same weight on every
- * set, "23-27-32" means one weight per set, "" means not set.
+ * Weights of an exercise, one per set. A missing list (data written by an
+ * older version of the app) is treated as "not set".
  */
-export function parseLegacyWeight(
-  text: string | undefined,
-  sets: number,
-): SetWeights {
-  const parts = (text ?? '').trim().split('-').map(parseWeight);
-  return resizeWeights(parts, sets, null);
-}
-
-/** Weights of an exercise, whether it uses the new list or the legacy text. */
 export function getWeights(
-  exercise: Pick<ExerciseTemplate, 'sets' | 'weights' | 'weight'>,
+  exercise: Pick<ExerciseTemplate, 'sets' | 'weights'>,
 ): SetWeights {
-  if (Array.isArray(exercise.weights)) {
-    return resizeWeights(exercise.weights, exercise.sets, null);
-  }
-  return parseLegacyWeight(exercise.weight, exercise.sets);
+  return resizeWeights(exercise.weights ?? [], exercise.sets, null);
 }
 
 /** "—", "40kg" (same on every set) or "23-27-32kg". */

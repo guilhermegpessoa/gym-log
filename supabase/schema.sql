@@ -28,7 +28,7 @@ create table if not exists routines (
   id uuid not null default uuid_generate_v4() primary key,
   user_id uuid not null references auth.users (id),  -- set by the app on insert
   name text not null,
-  exercises jsonb default '[]'::jsonb,     -- [{ id, name, sets, reps, weight }]
+  exercises jsonb default '[]'::jsonb,     -- [{ id, name, sets, reps, weights: [kg for each set] }]
   created_at timestamp with time zone not null default timezone('utc'::text, now()),
   is_archived boolean default false,
   archived_at timestamp with time zone

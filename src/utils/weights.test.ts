@@ -3,7 +3,6 @@ import {
   formatWeights,
   getWeights,
   hasVaryingWeights,
-  parseLegacyWeight,
   parseWeight,
   resizeWeights,
 } from './weights';
@@ -34,41 +33,18 @@ describe('resizeWeights', () => {
   });
 });
 
-describe('parseLegacyWeight', () => {
-  it('applies a single value to every set', () => {
-    expect(parseLegacyWeight('40', 3)).toEqual([40, 40, 40]);
-  });
-
-  it('reads one weight per set from "a-b-c"', () => {
-    expect(parseLegacyWeight('23-27-32', 3)).toEqual([23, 27, 32]);
-    expect(parseLegacyWeight('15-20-20', 3)).toEqual([15, 20, 20]);
-  });
-
-  it('handles decimal commas and empty text', () => {
-    expect(parseLegacyWeight('6,25', 3)).toEqual([6.25, 6.25, 6.25]);
-    expect(parseLegacyWeight('', 3)).toEqual([null, null, null]);
-    expect(parseLegacyWeight(undefined, 2)).toEqual([null, null]);
-  });
-
-  it('adjusts when the number of values differs from the sets', () => {
-    expect(parseLegacyWeight('20-30', 3)).toEqual([20, 30, 30]);
-    expect(parseLegacyWeight('20-30-40', 2)).toEqual([20, 30]);
-  });
-});
-
 describe('getWeights', () => {
-  it('prefers the new weights list', () => {
-    expect(getWeights({ sets: 3, weights: [10, 12, 14], weight: '99' })).toEqual([
-      10, 12, 14,
-    ]);
-  });
-
-  it('falls back to the legacy text', () => {
-    expect(getWeights({ sets: 3, weight: '23-27-32' })).toEqual([23, 27, 32]);
+  it('returns the stored weights, one per set', () => {
+    expect(getWeights({ sets: 3, weights: [23, 27, 32] })).toEqual([23, 27, 32]);
   });
 
   it('follows a changed number of sets', () => {
     expect(getWeights({ sets: 4, weights: [10, 12] })).toEqual([10, 12, 12, 12]);
+    expect(getWeights({ sets: 2, weights: [10, 12, 14] })).toEqual([10, 12]);
+  });
+
+  it('treats missing weights as not set', () => {
+    expect(getWeights({ sets: 3 })).toEqual([null, null, null]);
   });
 });
 
